@@ -4,11 +4,22 @@
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>Fatty</AssemblyName>
     <Description>A Valheim food overhaul mod with stacking, synergies, and more.</Description>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RootNamespace>Fatty</RootNamespace>
     <NoWarn>CS8632</NoWarn>
+
+    <!-- Studio rule (owner, 2026-11-20): the package ships the PDB that matches the DLL, with no home-folder path in
+         either. SourceLink off: it embeds the home path and the commit. Three roots mapped: the project, libs-Tools
+         (referenced DLLs) and the NuGet cache (the publicizer adds a source file from there). -->
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <PathMap>$(MSBuildProjectDirectory)=Fatty</PathMap>
+    <PathMap>$(PathMap),$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../libs-Tools'))=libs-Tools</PathMap>
+    <PathMap Condition="'$(NuGetPackageRoot)' != ''">$(PathMap),$(NuGetPackageRoot)=nuget</PathMap>
   </PropertyGroup>
 
   <ItemGroup>

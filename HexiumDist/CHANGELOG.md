@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.3.0] - Room for Seconds
+
+### Added
+
+- **Slot counts are now settings.** Two new server-synced settings under **`2 - Core`**:
+  - **`Food Slots`** (default **4**, range 1-10): how many different foods you can have eaten at once.
+  - **`Drink Slots`** (default **1**, range 0-4): how many different drinks, in slots food can't take.
+    **0** turns the drink row off and drinks share the food slots like any food.
+  - Defaults match 1.2.0 exactly, so nothing changes unless an admin sets them.
+  - The server's values replace the players', like every other gameplay setting, and a change applies
+    live, with no relog. Lowering a count never removes food already eaten; it just blocks new foods until
+    enough slots empty.
+- **One draught per drink category.** With more than one drink slot, each different drink category
+  you hold grants its own draught (an eitr mead and a sweet mead together give Arcane *and* Reveler's).
+  Two drinks of the same category still give one.
+
+### Changed
+
+- The food HUD now builds icons for the most slots the settings allow and shows only the ones in use.
+- Players need **1.3.0** to join a 1.3.0 server (the version check is in lockstep, as before).
+
 ## [1.2.0] - Last Call
 
 ### Added

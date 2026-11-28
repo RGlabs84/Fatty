@@ -8,8 +8,11 @@ namespace Fatty.Patches
     [HarmonyPatch]
     public static class PlayerPatches
     {
-        private const int MaxFoodSlots = 4; // solid-food slots (drinks get a dedicated 5th slot)
-        private const int MaxDrinkSlots = 1;
+        // Slot counts are server-synced settings ("2 - Core" -> Food Slots / Drink Slots), read live
+        // on every call so an admin's change lands without a relog. Clamped here as well as at bind
+        // time because a synced value arrives as a raw string and skips the local range check.
+        public static int MaxFoodSlots => Mathf.Clamp(ConfigManager.foodSlots.Value, 1, ConfigManager.MaxFoodSlotsSetting);
+        public static int MaxDrinkSlots => Mathf.Clamp(ConfigManager.drinkSlots.Value, 0, ConfigManager.MaxDrinkSlotsSetting);
 
         // Vanilla's own stomach size (Player.m_maxFoods). Used as the yardstick for how much
         // bigger Fatty made the stat pools, which is what the regen scaling has to undo.
@@ -27,6 +30,14 @@ namespace Fatty.Patches
             // Slot allocation is its own axis now: "Drink" is no longer a diet category, so an eitr
             // mead can count as Eitr for synergies while still taking the dedicated drink slot.
             bool isDrink = CategoryManager.IsDrinkPrefab(prefabName);
+
+            // Drink Slots = 0 means there is no drink row at all: a drink then takes a food slot
+            // like anything else, and counts against Food Slots. Drink buffs still key off
+            // IsDrinkPrefab, so the draught is not lost - only the reserved slot is.
+            int maxFoodSlots = MaxFoodSlots;
+            int maxDrinkSlots = MaxDrinkSlots;
+            bool drinksShareFood = maxDrinkSlots == 0;
+            bool takesDrinkSlot = isDrink && !drinksShareFood;
 
             // A food TYPE occupies one slot; eating the same food again just stacks inside that slot.
             int sameFood = 0;
@@ -48,7 +59,7 @@ namespace Fatty.Patches
                     string n = ResolvePrefabName(f);
                     if (n == prefabName) sameFood++;
 
-                    if (CategoryManager.IsDrinkPrefab(n)) drinkTypes.Add(n);
+                    if (!drinksShareFood && CategoryManager.IsDrinkPrefab(n)) drinkTypes.Add(n);
                     else foodTypes.Add(n);
                 }
             }
@@ -66,14 +77,14 @@ namespace Fatty.Patches
             bool isNewType = sameFood == 0;
             if (isNewType)
             {
-                if (isDrink && drinkTypes.Count >= MaxDrinkSlots)
+                if (takesDrinkSlot && drinkTypes.Count >= maxDrinkSlots)
                 {
-                    blockMessage = "Drink slot is full!";
+                    blockMessage = maxDrinkSlots == 1 ? "Drink slot is full!" : "Drink slots are full!";
                     LogBlock(prefabName, isDrink, sameFood, maxStacks, foodTypes.Count, drinkTypes.Count, blockMessage);
                     return false;
                 }
 
-                if (!isDrink && foodTypes.Count >= MaxFoodSlots)
+                if (!takesDrinkSlot && foodTypes.Count >= maxFoodSlots)
                 {
                     blockMessage = "Food slots are full!";
                     LogBlock(prefabName, isDrink, sameFood, maxStacks, foodTypes.Count, drinkTypes.Count, blockMessage);

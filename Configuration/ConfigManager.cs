@@ -20,6 +20,14 @@ namespace Fatty.Configuration
         // Note: Core features config
         public static ConfigEntry<bool> noFoodDecay;
         public static ConfigEntry<int> maxFoodStacks;
+        public static ConfigEntry<int> foodSlots;
+        public static ConfigEntry<int> drinkSlots;
+
+        // Upper bounds of the two slot settings. The HUD pre-builds this many icons at Hud.Awake,
+        // which can run before the server's synced values arrive, so it must size for the most an
+        // admin could ever ask for rather than for whatever the local file says right now.
+        public const int MaxFoodSlotsSetting = 10;
+        public const int MaxDrinkSlotsSetting = 4;
         public static ConfigEntry<bool> rebuildFoodData;
         public static ConfigEntry<bool> debugMode;
 
@@ -134,8 +142,12 @@ namespace Fatty.Configuration
                 "Vanilla fades a food's stats to nothing as its timer runs down. ON = you keep 100% of a food's stats until its timer expires, then lose them all at once. OFF = vanilla's gradual decay curve.");
             maxFoodStacks = BindSynced(config, "2 - Core", "Max Food Stacks", 4,
                 "How many times the same food can be eaten at once. Vanilla = 1 (no stacking), 4 = default. Each extra stack is worth less - see section 3.", 1, 20);
+            foodSlots = BindSynced(config, "2 - Core", "Food Slots", 4,
+                "How many DIFFERENT foods you can have eaten at once (each stacks inside its own slot). Vanilla = 3, 4 = default. Lowering it never removes food already eaten - it just blocks new foods until enough slots empty.", 1, MaxFoodSlotsSetting);
+            drinkSlots = BindSynced(config, "2 - Core", "Drink Slots", 1,
+                "How many DIFFERENT drinks you can have at once, in slots of their own that food can't take. 1 = default. Each drink category you hold grants its own draught. 0 = no drink slots: drinks share the food slots like any food (they still grant their draught).", 0, MaxDrinkSlotsSetting);
             allowPukeButton = BindSynced(config, "2 - Core", "Allow Puke Button", true,
-                "ON = the Feast Ledger shows a Puke button that empties every food slot and the drink slot at once (click twice to confirm). Lifetime counts are never refunded - what you ate stays eaten. OFF = the button is hidden; Pukeberries still work as in vanilla.");
+                "ON = the Feast Ledger shows a Puke button that empties every food and drink slot at once (click twice to confirm). Lifetime counts are never refunded - what you ate stays eaten. OFF = the button is hidden; Pukeberries still work as in vanilla.");
 
             stackDiminishingReturnStep1 = BindSynced(config, "3 - Stacking", "Stack 2 Multiplier", 0.3f,
                 "Fraction of a food's stats granted by its 2nd stack. 1.0 = full value, 0.3 = 30% (default), 0.0 = nothing. The 1st stack is always 100%.", 0f, 1f);
@@ -243,7 +255,7 @@ namespace Fatty.Configuration
                 "Produce's 3rd milestone regen multiplier. Default 1.06 (+6%).", 1f, 2f);
 
             enableDrinkBuffs = BindSynced(config, "9 - Drink Buffs", "Enable Drink Buffs", true,
-                "Whatever holds your drink slot grants a buff chosen by its food category, lasting exactly as long as the drink does.");
+                "Whatever holds your drink slot(s) grants a buff chosen by its food category, lasting exactly as long as the drink does. With more than one Drink Slot, each different category held grants its own draught.");
             drinkBuffSkillLevels = BindSynced(config, "9 - Drink Buffs", "Skill Level Bonus", 15f,
                 "FLAT temporary skill levels granted by a drink buff (each buff boosts two related skills). 0 = vanilla, 15 = +15 levels (default).", 0f, 100f);
             drinkBuffEitrRegen = BindSynced(config, "9 - Drink Buffs", "Arcane Eitr Regen Multiplier", 1.5f,

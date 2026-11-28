@@ -10,7 +10,11 @@ namespace Fatty.Patches
     [HarmonyPatch]
     public static class HudPatches
     {
-        private const int TargetSlots = 5; // 4 food + 1 drink
+        // Built once at Hud.Awake for the MOST slots the settings allow, not the current values:
+        // Awake can run before the server's synced Food/Drink Slots arrive, and an admin can change
+        // them live. Slots past what the stomach holds are simply hidden by the draw below, so the
+        // spare icons cost nothing on screen.
+        private static int TargetSlots => ConfigManager.MaxFoodSlotsSetting + ConfigManager.MaxDrinkSlotsSetting;
 
         internal static readonly Color GoldTrim = new Color(0.82f, 0.66f, 0.22f, 1f);
         internal static readonly Color GoldText = new Color(1f, 0.86f, 0.35f, 1f);

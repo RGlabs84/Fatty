@@ -2,7 +2,7 @@
 # 🍖 Fatty
 
 ![FATTY](https://img.shields.io/badge/FATTY-STOP_SURVIVING%2C_START_FEASTING-c9a227?style=for-the-badge&labelColor=1b1b1b)
-![VERSION](https://img.shields.io/badge/VERSION-1.2.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION](https://img.shields.io/badge/VERSION-1.3.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![CLIENT SIDE](https://img.shields.io/badge/CLIENT--SIDE-SERVER_OPTIONAL-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 > *The skald gave up counting the plates at forty. "He eats as if Fenrir were coming for the leftovers," muttered the jarl's wife. The Viking reached for a fifth bowl of stew, belched loudly enough to scatter the goats, and said that Fenrir would have to wait his turn like everybody else.*
@@ -15,7 +15,20 @@ Then it rewards *how* you eat. The right mix of foods switches on a buff, whatev
 
 ---
 
-![NEW IN 1.2.0](https://img.shields.io/badge/NEW_IN_1.2.0-THE_PUKE_BUTTON-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![NEW IN 1.3.0](https://img.shields.io/badge/NEW_IN_1.3.0-YOUR_STOMACH%2C_YOUR_RULES-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+
+**Admins pick the size of the stomach.** Four foods and one drink is still the default, and now it's a setting.
+
+| Set | To get |
+|---|---|
+| `Food Slots` = **2** | a lean two-food diet |
+| `Food Slots` = **6** | six different foods at once |
+| `Drink Slots` = **2** | two drinks, so **two draughts** when they're different kinds (an eitr mead and a sweet one give Arcane *and* Reveler's) |
+| `Drink Slots` = **0** | no drink slot: drinks share the food slots like any food, and still give their draught |
+
+🔒 **Server-synced** — the server's numbers replace everyone's, change live with no relog, and lowering them never takes away food you've already eaten.
+
+![IN 1.2.0](https://img.shields.io/badge/IN_1.2.0-THE_PUKE_BUTTON-1b1b1b?style=for-the-badge&labelColor=8b1e1e)
 
 **Ate the wrong thing? Bring it all back up.** The Feast Ledger now has a **Puke** button.
 
@@ -23,7 +36,7 @@ Then it rewards *how* you eat. The right mix of foods switches on a buff, whatev
 |---|---|
 | **Open The Feast Ledger** — the ▲ FEAST tab or **F8** | the **Puke** button sits at the top, whenever there is something to bring up |
 | **Click Puke** | it arms and asks **Really? Click again** |
-| **Click again** within a few seconds | every food slot and the drink slot empty — every stack — with vanilla's retching |
+| **Click again** within a few seconds | every food and drink slot empties — every stack — with vanilla's retching |
 | **Leave it** | it disarms; nothing happens |
 | **Your buffs** | diet synergies, draughts and Drunk end on their own — they follow what is in your stomach |
 | **Your history** | stays. Lifetime counts, Fatness and milestones are never refunded: what you ate stays eaten |
@@ -51,7 +64,7 @@ Then it rewards *how* you eat. The right mix of foods switches on a buff, whatev
 | | |
 |---|---|
 | 🛑 **No decay** | a food gives every point until its timer ends — no slow fade |
-| 🍽️ **Four food slots + a drink slot** | four foods and a drink at once; food can't take the drink slot, and a drink can't push out food |
+| 🍽️ **Four food slots + a drink slot** | four foods and a drink at once; food can't take the drink slot, and a drink can't push out food. Admins can change both counts (`Food Slots`, `Drink Slots`) |
 | 🥞 **Stacking** | eat the same food again and it stacks in its slot, up to four — each copy worth less: 100% · 30% · 20% · 10% |
 | ⏳ **Twice as long** | food lasts double out of the box, no second mod needed |
 | ⚡ **Regen keeps up** | stamina and eitr refill as fast as vanilla however big Fatty makes the bars — never slower |
@@ -341,6 +354,8 @@ All safe to leave alone. **Configuration Manager** (`F1`) in game, or `BepInEx/c
 | 1 - General | `Lock Configuration` | only admins change synced settings |
 | 2 - Core | `No Food Decay` | full stats until the timer ends; off = vanilla's fade |
 | 2 - Core | `Max Food Stacks` | copies of one food a slot can hold |
+| 2 - Core | `Food Slots` | different foods at once (default 4, 1-10) |
+| 2 - Core | `Drink Slots` | different drinks at once (default 1, 0-4; 0 = drinks share the food slots) |
 | 2 - Core | `Allow Puke Button` | the Puke button in The Feast Ledger |
 | 3 - Stacking | `Stack 2 Multiplier` · `Stack 3 Multiplier` · `Stack 4+ Multiplier` | what each extra copy is worth |
 | 4 - Synergies | `Enable Synergies` | the four diet buffs |
@@ -382,7 +397,7 @@ All safe to leave alone. **Configuration Manager** (`F1`) in game, or `BepInEx/c
 
 ![CREDITS](https://img.shields.io/badge/CREDITS-THANK_YOU-1b1b1b?style=for-the-badge&labelColor=c9a227)
 
-**Needs:** [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) · [JsonDotNET](https://valheim.thunderstore.io/package/ValheimModding/JsonDotNET/) — your mod manager installs both. ServerSync is built in; there is nothing else to download. **Design input and testing** by Jaga.
+**Needs:** [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) · [JsonDotNET](https://valheim.thunderstore.io/package/ValheimModding/JsonDotNET/) — your mod manager installs both. ServerSync by blaxxun (MIT-0) is built in; there is nothing else to download. **Design input and testing** by Jaga.
 
 > 🔗 Also by me: **VikingOS**, which rebuilds Valheim's interface; **TortalPortal**, a complete overhaul of Valheim's portal network; and **Mists of Avalor**, in open beta on [Hexium](https://valheim.hexium.gg/mods/Wubarrk/Mists_of_Avalor_BETA).
 

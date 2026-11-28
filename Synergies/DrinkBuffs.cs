@@ -28,6 +28,7 @@ namespace Fatty.Synergies
         private static bool _built;
         private static readonly Dictionary<string, SE_Stats> _byCategory = new Dictionary<string, SE_Stats>();
         private static readonly Dictionary<string, int> _hashByCategory = new Dictionary<string, int>();
+        private static readonly HashSet<string> _activeCategories = new HashSet<string>(); // reused per tick
         private static SE_Stats _drunk;
         public static int DrunkHash { get; private set; }
 
@@ -181,7 +182,11 @@ namespace Fatty.Synergies
 
             bool enabled = ConfigManager.enableDrinkBuffs.Value;
 
-            string activeCategory = null;
+            // One draught per drink CATEGORY held. With the default single drink slot that is at
+            // most one, exactly as before; with Drink Slots > 1, a sweet mead and an eitr mead
+            // together grant Reveler's AND Arcane. Two drinks of the same category still give one
+            // draught - the buffs don't stack with themselves.
+            _activeCategories.Clear();
             int tastyMeadStacks = 0;
 
             if (enabled && foods != null)
@@ -195,19 +200,15 @@ namespace Fatty.Synergies
 
                     if (prefab == TastyMeadPrefab) tastyMeadStacks++;
 
-                    // Only one drink type can hold the slot, so the first one found decides the buff.
-                    if (activeCategory == null)
-                    {
-                        string cat = CategoryManager.GetCategoryForPrefab(prefab);
-                        if (_hashByCategory.ContainsKey(cat)) activeCategory = cat;
-                    }
+                    string cat = CategoryManager.GetCategoryForPrefab(prefab);
+                    if (_hashByCategory.ContainsKey(cat)) _activeCategories.Add(cat);
                 }
             }
 
             foreach (var kvp in _hashByCategory)
             {
                 string cat = kvp.Key;
-                bool active = enabled && cat == activeCategory;
+                bool active = enabled && _activeCategories.Contains(cat);
 
                 // The draught lasts exactly as long as a drink of this category holds the slot -
                 // i.e. until the last of them expires. NthLargestRemaining projects Fatty's
