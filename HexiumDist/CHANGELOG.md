@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1] - Fewer Plates
+
+### Fixed
+
+- **The food bar showed 14 slots.** 1.3.0 builds enough slots for the largest stomach the settings allow, but left the empty
+  frames of every slot past your server's `Food Slots` + `Drink Slots` on screen, where nothing could ever go. The bar now shows
+  exactly your server's slot count (never fewer than the foods you are actually carrying) and hides the rest.
+
 ## [1.3.0] - Room for Seconds
 
 ### Added

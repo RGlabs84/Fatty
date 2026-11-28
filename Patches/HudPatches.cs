@@ -26,6 +26,12 @@ namespace Fatty.Patches
         private static bool _customDrawReady;
         private static TMP_Text[] _countLabels;   // per-slot stack badge (entries may be null)
 
+        // Each slot's outermost object: its own container when the icons are grouped (each icon in a per-slot container that also
+        // carries the slot's frame), else the icon itself. 1.3.0 built TargetSlots (14) slots and hid only the icon/bar/time of an
+        // empty one, so the frames of every slot past the stomach's real size stayed on screen. Slots beyond Food + Drink Slots are
+        // now hidden whole; slots within it show their empty frame, as vanilla does.
+        private static Transform[] _slotRoots;
+
         // One food slot's group of same-prefab stack entries.
         //
         // ActiveTime is what the bar shows: PlayerPatches.FoodDecay_Prefix/Postfix makes only the
@@ -97,6 +103,7 @@ namespace Fatty.Patches
                 }
 
                 _countLabels = labels;
+                _slotRoots = BuildSlotRoots(___m_foodIcons);
                 _customDrawReady = true;
                 FattyPlugin.Instance.Log.LogInfo($"Fatty: food HUD ready with {slots} slot(s); custom steady draw active.");
 
@@ -193,8 +200,13 @@ namespace Fatty.Patches
                     ___m_foodBaseBar.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, player.GetBaseFoodHP() / 25f * 32f);
 
                 int slots = ___m_foodIcons.Length;
+                // The stomach's real size (server-synced, read live), never fewer than the foods actually held, never more than were built.
+                int capacity = PlayerPatches.MaxDrinkSlots == 0 ? PlayerPatches.MaxFoodSlots : PlayerPatches.MaxFoodSlots + PlayerPatches.MaxDrinkSlots;
+                int shown = Mathf.Min(slots, Mathf.Max(GroupCount, capacity));
                 for (int i = 0; i < slots; i++)
                 {
+                    Transform root = (_slotRoots != null && i < _slotRoots.Length) ? _slotRoots[i] : null;
+                    if (root != null) SetActiveSafe(root, i < shown);
                     Image icon = i < ___m_foodIcons.Length ? ___m_foodIcons[i] : null;
                     Image bar = i < ___m_foodBars.Length ? ___m_foodBars[i] : null;
                     TMP_Text time = i < ___m_foodTime.Length ? ___m_foodTime[i] : null;
@@ -518,6 +530,19 @@ namespace Fatty.Patches
                 && !TextInput.IsVisible()
                 && !Menu.IsVisible()
                 && !InventoryGui.IsVisible();
+        }
+
+        private static Transform[] BuildSlotRoots(Image[] icons)
+        {
+            var roots = new Transform[icons.Length];
+            bool grouped = icons.Length > 1 && icons[0] != null && icons[1] != null
+                && icons[0].transform.parent != icons[1].transform.parent;
+            for (int i = 0; i < icons.Length; i++)
+            {
+                if (icons[i] == null) continue;
+                roots[i] = grouped && icons[i].transform.parent != null ? icons[i].transform.parent : icons[i].transform;
+            }
+            return roots;
         }
 
         private static void SetActiveSafe(Transform t, bool active)
