@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using Fatty.Configuration;
+using Fatty.L10n;
 
 namespace Fatty.Progression
 {
@@ -38,11 +40,11 @@ namespace Fatty.Progression
     // ---------------------------------------------------------------------
     public static class FoodMilestones
     {
-        private const string CategoryMeat = "Meat";
-        private const string CategorySweet = "Sweet";
-        private const string CategoryEitr = "Eitr";
-        private const string CategoryFish = "Fish";
-        private const string CategoryProduce = "Produce";
+        internal const string CategoryMeat = "Meat";
+        internal const string CategorySweet = "Sweet";
+        internal const string CategoryEitr = "Eitr";
+        internal const string CategoryFish = "Fish";
+        internal const string CategoryProduce = "Produce";
 
         // Vanilla's starting values, and the floor everything builds from. Captured per-player on
         // spawn rather than hardcoded, so another mod raising a base value is respected.
@@ -189,7 +191,9 @@ namespace Fatty.Progression
         {
             string text = DescribeTierAward(category, tier);
 
-            player.Message(MessageHud.MessageType.Center, $"You're getting fat! {category} {tier} - {text}");
+            // 9L: the player's language (Player.Message on the local player only, so no English-on-the-wire swap).
+            player.Message(MessageHud.MessageType.Center,
+                FattyText.L("fatty_milestone_announce", CategoryLabel(category), tier, text));
 
             if (ConfigManager.debugMode.Value)
                 FattyPlugin.Instance.Log.LogInfo($"[Fatty] Milestone: {category} tier {tier} -> {text}.");
@@ -199,11 +203,30 @@ namespace Fatty.Progression
         {
             string text = DescribeTierAward("Fatness", tier);
 
-            player.Message(MessageHud.MessageType.Center, $"You're getting fat! Fatness {tier} - {text}");
+            player.Message(MessageHud.MessageType.Center,
+                FattyText.L("fatty_milestone_announce", CategoryLabel("Fatness"), tier, text));
 
             if (ConfigManager.debugMode.Value)
                 FattyPlugin.Instance.Log.LogInfo($"[Fatty] Milestone: Fatness tier {tier} -> {text}.");
         }
+
+        // A category's name in the player's language. The category KEYS ("Meat", "Produce"...) stay English: they are
+        // save keys (MilestoneStore, Fatty_FoodData.json) and must never be translated.
+        internal static string CategoryLabel(string category)
+        {
+            switch (category)
+            {
+                case CategoryMeat: return FattyText.L("fatty_cat_meat");
+                case CategorySweet: return FattyText.L("fatty_cat_sweet");
+                case CategoryEitr: return FattyText.L("fatty_cat_eitr");
+                case CategoryFish: return FattyText.L("fatty_cat_fish");
+                case CategoryProduce: return FattyText.L("fatty_cat_produce");
+                case "Fatness": return FattyText.L("fatty_cat_fatness");
+                default: return category;
+            }
+        }
+
+        private static string N(float v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 
         // Tier 2 is every category's "alternate" reward slot except Produce (which grants
         // all-round regen on every tier - no flat counterpart to alternate against). Internal (not
@@ -214,26 +237,26 @@ namespace Fatty.Progression
             {
                 case CategoryMeat:
                     return tier == 2
-                        ? $"+{ConfigManager.milestoneTier2MeatSkill.Value:0.#} Sword & Axe skill"
-                        : $"+{CarryWeightForTier(tier):0.#} carry weight";
+                        ? FattyText.L("fatty_award_skill", N(ConfigManager.milestoneTier2MeatSkill.Value))
+                        : FattyText.L("fatty_award_carry", N(CarryWeightForTier(tier)));
                 case CategorySweet:
                     return tier == 2
-                        ? $"+{ConfigManager.milestoneTier2StaminaRegen.Value * 100f:0.#}% stamina regen"
-                        : $"+{StaminaForTier(tier):0.#} stamina";
+                        ? FattyText.L("fatty_award_stamina_regen", N(ConfigManager.milestoneTier2StaminaRegen.Value * 100f))
+                        : FattyText.L("fatty_award_stamina", N(StaminaForTier(tier)));
                 case CategoryEitr:
                     return tier == 2
-                        ? $"+{ConfigManager.milestoneTier2EitrRegen.Value * 100f:0.#}% eitr regen"
-                        : $"+{EitrForTier(tier):0.#} eitr";
+                        ? FattyText.L("fatty_award_eitr_regen", N(ConfigManager.milestoneTier2EitrRegen.Value * 100f))
+                        : FattyText.L("fatty_award_eitr", N(EitrForTier(tier)));
                 case CategoryFish:
                     return tier == 2
-                        ? $"-{ConfigManager.milestoneTier2FishSwimStamina.Value * 100f:0.#}% swim stamina cost"
-                        : $"+{SwimSpeedForTier(tier) * 100f:0.#}% swim speed";
+                        ? FattyText.L("fatty_award_swim_stamina", N(ConfigManager.milestoneTier2FishSwimStamina.Value * 100f))
+                        : FattyText.L("fatty_award_swim_speed", N(SwimSpeedForTier(tier) * 100f));
                 case CategoryProduce:
-                    return $"+{(RegenForTier(tier) - 1f) * 100f:0.#}% regen";
+                    return FattyText.L("fatty_award_regen", N((RegenForTier(tier) - 1f) * 100f));
                 case "Fatness": // not a real diet category - the total-food-eaten axis, see SumAll
                     return tier == 2
-                        ? $"+{ConfigManager.milestoneTier2HpRegen.Value * 100f:0.#}% health regen"
-                        : $"+{HpForTier(tier):0.#} max health";
+                        ? FattyText.L("fatty_award_hp_regen", N(ConfigManager.milestoneTier2HpRegen.Value * 100f))
+                        : FattyText.L("fatty_award_max_hp", N(HpForTier(tier)));
                 default:
                     return "";
             }

@@ -2,7 +2,7 @@
 # 🍖 Fatty
 
 ![FATTY](https://img.shields.io/badge/FATTY-STOP_SURVIVING%2C_START_FEASTING-c9a227?style=for-the-badge&labelColor=1b1b1b)
-![VERSION](https://img.shields.io/badge/VERSION-1.3.1-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION](https://img.shields.io/badge/VERSION-1.4.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![CLIENT SIDE](https://img.shields.io/badge/CLIENT--SIDE-SERVER_OPTIONAL-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 > *The skald gave up counting the plates at forty. "He eats as if Fenrir were coming for the leftovers," muttered the jarl's wife. The Viking reached for a fifth bowl of stew, belched loudly enough to scatter the goats, and said that Fenrir would have to wait his turn like everybody else.*
@@ -15,7 +15,22 @@ Then it rewards *how* you eat. The right mix of foods switches on a buff, whatev
 
 ---
 
-![NEW IN 1.3.1](https://img.shields.io/badge/NEW_IN_1.3.1-YOUR_STOMACH%2C_YOUR_RULES-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![NEW IN 1.4.0](https://img.shields.io/badge/NEW_IN_1.4.0-THE_LEDGER_SPEAKS_YOUR_LANGUAGE-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+
+**The Feast Ledger is a proper window now, and Fatty speaks ten languages.**
+
+| You | It |
+|---|---|
+| **▲ FEAST tab** or **F8** — even with the inventory open | closes the inventory and opens The Feast Ledger in the middle of the screen, with your own cursor: no more clicks landing in the inventory underneath |
+| **While it is open** | you stand still and the mouse wheel scrolls the Ledger instead of zooming the camera |
+| **Esc**, the **Close** button, or opening the inventory or map | closes it — Esc no longer pops the pause menu up as well |
+| **Drag any empty part** · **the corner grip** | moves it · resizes it; it remembers both, and is never taller or wider than your screen |
+| **Your buff bar** | 15 new painted buff icons with see-through backgrounds — every synergy, drink, Drunk and Getting Fat perk has its own |
+| **Your game language** | buff names and tooltips, messages and the whole Ledger follow it: English, German, French, Spanish, Brazilian Portuguese, Russian, Polish, Chinese (Simplified), Korean and Japanese |
+
+> 🌍 **The nine new languages are machine translations.** They have not been checked by native speakers yet. Spot a wrong word? **Fix it yourself, no rebuild:** copy `BepInEx/config/Fatty/Translations/TEMPLATE-English.json` into a folder named after the language (`BepInEx/config/Fatty/Translations/German/`, `.../Portuguese_Brazilian/`...), keep the keys, change the words. Any language Valheim knows works the same way. Send your fixes on Discord and they will ship for everyone. Setting names in the config stay English.
+
+![IN 1.3.1](https://img.shields.io/badge/IN_1.3.1-YOUR_STOMACH%2C_YOUR_RULES-1b1b1b?style=for-the-badge&labelColor=8b1e1e)
 
 **Admins pick the size of the stomach.** Four foods and one drink is still the default, and now it's a setting.
 
@@ -102,15 +117,15 @@ Then it rewards *how* you eat. The right mix of foods switches on a buff, whatev
 | **Getting Fat** | your progress toward every permanent perk |
 | **Lifetime Feast Log** | every food you've ever eaten on this character, and how many times |
 | **Puke** | empties your stomach — click twice |
-| **Drag the title** · **the corner grip** | moves it · resizes it; it remembers, even after a restart |
-| **Close the inventory or the ESC menu** | the Ledger closes with it; the ▲ FEAST tab stays to bring it back |
+| **Drag any empty part** · **the corner grip** | moves it · resizes it; it remembers, even after a restart |
+| **Esc**, **Close**, or the inventory or map opening | closes it; the ▲ FEAST tab stays to bring it back |
 
 <details>
 <summary>📖 <b>Read the saga</b> — the frame, the text and the tab</summary>
 
 The Ledger sits in a full gilt picture frame: a polished double gold rail with mitred acanthus corners and a crest top and bottom, over near-black leather. Its text runs a couple of points larger than the theme's base size; `Feast Ledger Font Size Delta` makes it bigger, smaller or plain.
 
-The **▲ FEAST** tab can be dragged anywhere and never leaves the screen — a position saved on a monitor you no longer have is pulled back into view, so the Ledger can't get lost. The F8 key is rebindable with `Breakdown Panel Hotkey`.
+The **▲ FEAST** tab and the Ledger can each be dragged anywhere and never leave the screen — a position saved on a monitor you no longer have is pulled back into view, so the Ledger can't get lost. The Ledger opens centred until you move it. The F8 key is rebindable with `Breakdown Panel Hotkey`.
 
 </details>
 
@@ -388,7 +403,7 @@ All safe to leave alone. **Configuration Manager** (`F1`) in game, or `BepInEx/c
 |---|---|
 | **2 - Core** | `Rebuild Food Data` — runs once, then switches itself off |
 | **5 - Debug** | `Enable Debug Mode` |
-| **10 - HUD Panels** | `Breakdown Panel Hotkey` · `Feast Ledger Font Size Delta` · `Use Segmented Stack Bar` · `Food Breakdown Panel X` · `Food Breakdown Panel Y` · `Food Breakdown Panel Width` · `Food Breakdown Panel Height` — the last four are set by dragging |
+| **10 - HUD Panels** | `Breakdown Panel Hotkey` · `Feast Ledger Font Size Delta` · `Use Segmented Stack Bar` · `Feast Ledger X` · `Feast Ledger Y` · `Feast Ledger Width` · `Feast Ledger Height` · `Feast Pill X` · `Feast Pill Y` — the last six are set by dragging (your old Feast Ledger spot and size carry over) |
 | **12 - Effects** | `Drunk Motion Blur` · `Drunk Blur Strength` |
 
 </details>

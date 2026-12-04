@@ -117,10 +117,15 @@ namespace Fatty.Configuration
 
         // Note: HUD panel placement - client-side UI preferences, not gameplay, so these are
         // intentionally unsynced (see the block near rebuildFoodData/debugMode below).
-        public static ConfigEntry<float> foodBreakdownPanelX;
-        public static ConfigEntry<float> foodBreakdownPanelY;
-        public static ConfigEntry<float> foodBreakdownPanelWidth;
-        public static ConfigEntry<float> foodBreakdownPanelHeight;
+        // Menus schema v2 (1.4.0): the Ledger window and its pill each have their own spot. The window's X/Y are -1 =
+        // centred; the pill took over the old "Food Breakdown Panel X/Y" (that is where players left it), and the window
+        // took over the old Width/Height - see MigrateRenamedKeys.
+        public static ConfigEntry<float> feastLedgerX;
+        public static ConfigEntry<float> feastLedgerY;
+        public static ConfigEntry<float> feastLedgerWidth;
+        public static ConfigEntry<float> feastLedgerHeight;
+        public static ConfigEntry<float> feastPillX;
+        public static ConfigEntry<float> feastPillY;
         public static ConfigEntry<bool> useSegmentedStackBar;
         public static ConfigEntry<KeyboardShortcut> breakdownToggleKey;
         public static ConfigEntry<int> feastLedgerFontSizeDelta;
@@ -289,14 +294,18 @@ namespace Fatty.Configuration
 
             // Note: panel placement/size, saved automatically when you drag or resize a panel.
             // Local/unsynced - where YOU like a panel is not something a server should override.
-            foodBreakdownPanelX = BindLocal(config, "10 - HUD Panels", "Food Breakdown Panel X", 1f,
-                "Saved screen X position (pixels from the left edge) of the Feast Ledger panel. Updated automatically when you drag it. Defaults to the top-left corner - drag it wherever you like, it remembers.");
-            foodBreakdownPanelY = BindLocal(config, "10 - HUD Panels", "Food Breakdown Panel Y", 2f,
-                "Saved screen Y position (pixels from the top edge) of the Feast Ledger panel. Updated automatically when you drag it.");
-            foodBreakdownPanelWidth = BindLocalRanged(config, "10 - HUD Panels", "Food Breakdown Panel Width", 622f,
-                "Saved width of the Feast Ledger panel. Updated automatically when you resize it. Range matches the gilt frame's own minimum/maximum - below the minimum the corner ornaments would overlap.", 340f, 900f);
-            foodBreakdownPanelHeight = BindLocalRanged(config, "10 - HUD Panels", "Food Breakdown Panel Height", 700f,
-                "Saved height of the Feast Ledger panel. Updated automatically when you resize it.", 280f, 700f);
+            feastLedgerX = BindLocal(config, "10 - HUD Panels", "Feast Ledger X", -1f,
+                "Saved screen X position (pixels from the left edge) of the Feast Ledger window. Written once when you let go after dragging it. -1 = centred (default).");
+            feastLedgerY = BindLocal(config, "10 - HUD Panels", "Feast Ledger Y", -1f,
+                "Saved screen Y position (pixels from the top edge) of the Feast Ledger window. Written once when you let go after dragging it. -1 = centred (default).");
+            feastLedgerWidth = BindLocalRanged(config, "10 - HUD Panels", "Feast Ledger Width", 622f,
+                "Saved width of the Feast Ledger window. Updated when you let go of its corner grip. Never wider than the screen. Below the minimum the gilt frame's corner ornaments would overlap.", 340f, 900f);
+            feastLedgerHeight = BindLocalRanged(config, "10 - HUD Panels", "Feast Ledger Height", 700f,
+                "Saved height of the Feast Ledger window. Updated when you let go of its corner grip. Never taller than the screen: the body scrolls instead.", 280f, 1200f);
+            feastPillX = BindLocal(config, "10 - HUD Panels", "Feast Pill X", 1f,
+                "Saved screen X position of the small FEAST pill that opens the Feast Ledger. Written once when you let go after dragging it. Defaults to the top-left corner.");
+            feastPillY = BindLocal(config, "10 - HUD Panels", "Feast Pill Y", 2f,
+                "Saved screen Y position of the small FEAST pill that opens the Feast Ledger. Written once when you let go after dragging it.");
             useSegmentedStackBar = BindLocal(config, "10 - HUD Panels", "Use Segmented Stack Bar", false,
                 "How a stacked food slot shows its individual items. ON = a thin segmented bar under the icon, one segment per stacked item, dimming as each expires. OFF = a simple 'xN' count badge instead (default). Only one shows at a time.");
             breakdownToggleKey = config.Bind("10 - HUD Panels", "Breakdown Panel Hotkey", new KeyboardShortcut(KeyCode.F8),
@@ -349,6 +358,13 @@ namespace Fatty.Configuration
             removedAny |= TryMigrateKey(config, "8 - Milestones", "Vegetable Tier 2 Regen Multiplier", milestoneTier2Regen);
             removedAny |= TryMigrateKey(config, "8 - Milestones", "Vegetable Tier 3 Regen Multiplier", milestoneTier3Regen);
 
+            // 1.4.0 (menus schema v2): the panel split into a window and its pill. The old spot was where the pill sat
+            // (the panel opened over it), so the pill keeps it; the window keeps the size the player chose.
+            removedAny |= TryMigrateKey(config, "10 - HUD Panels", "Food Breakdown Panel X", feastPillX);
+            removedAny |= TryMigrateKey(config, "10 - HUD Panels", "Food Breakdown Panel Y", feastPillY);
+            removedAny |= TryMigrateKey(config, "10 - HUD Panels", "Food Breakdown Panel Width", feastLedgerWidth);
+            removedAny |= TryMigrateKey(config, "10 - HUD Panels", "Food Breakdown Panel Height", feastLedgerHeight);
+
             // Dropping the orphan from the in-memory dictionary only reaches the .cfg on the next
             // write, and nothing here is guaranteed to cause one: assigning ConfigEntry.Value does
             // save, but that path is skipped whenever the old value already equals the new default -
@@ -399,7 +415,7 @@ namespace Fatty.Configuration
 
                 target.Value = value;
                 FattyPlugin.Instance.Log.LogInfo(
-                    $"Fatty: carried your '{oldKey}' setting ({value}) across to '{target.Definition.Key}' after the 1.1.9 rename.");
+                    $"Fatty: carried your '{oldKey}' setting ({value}) across to '{target.Definition.Key}' after a rename.");
                 return true;
             }
             catch (System.Exception ex)

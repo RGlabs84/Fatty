@@ -1,5 +1,6 @@
 using HarmonyLib;
 using UnityEngine;
+using Fatty.L10n;
 using Fatty.Configuration;
 
 namespace Fatty.Synergies
@@ -47,7 +48,7 @@ namespace Fatty.Synergies
         {
             var se = ScriptableObject.CreateInstance<SE_Stats>();
             se.name = internalName;
-            se.m_name = displayName;               // NameHash() hashes this; also shown in the HUD
+            se.m_name = displayName;               // a $fatty_ token (9L); NameHash() hashes se.name, not this
             se.m_tooltip = tooltip;
             se.m_startMessage = displayName;
             se.m_startMessageType = MessageHud.MessageType.TopLeft;
@@ -70,27 +71,27 @@ namespace Fatty.Synergies
         private static void BuildEffects()
         {
             // Balanced Diet: 1 Meat + 1 Veggie -> big health & stamina regen.
-            _balanced = CreateBase("SE_Fatty_BalancedDiet", "Balanced Diet",
-                "A well-rounded meal.\nHealth & Stamina regeneration greatly increased.");
+            _balanced = CreateBase("SE_Fatty_BalancedDiet", FattyText.Token("fatty_se_balanced"),
+                FattyText.Token("fatty_se_balanced_tip"));
             _balanced.m_icon = SynergyIcons.Resolve("BalancedDiet", SynergyIcons.BalancedDiet);
             BalancedDietHash = _balanced.NameHash();
 
             // Sugar Rush: 3 Sweets + 1 Drink -> movement speed.
-            _sugar = CreateBase("SE_Fatty_SugarRush", "Sugar Rush",
-                "Buzzing with energy!\nMovement speed greatly increased.");
+            _sugar = CreateBase("SE_Fatty_SugarRush", FattyText.Token("fatty_se_sugar"),
+                FattyText.Token("fatty_se_sugar_tip"));
             _sugar.m_icon = SynergyIcons.Resolve("SugarRush", SynergyIcons.SugarRush);
             SugarRushHash = _sugar.NameHash();
 
             // Fisherman's Friend: 2 Fish + 1 Veggie -> swim speed & reduced swim stamina drain.
-            _fisher = CreateBase("SE_Fatty_Fisherman", "Fisherman's Friend",
-                "One with the water.\nImproved swim speed and reduced swim stamina use.");
+            _fisher = CreateBase("SE_Fatty_Fisherman", FattyText.Token("fatty_se_fisher"),
+                FattyText.Token("fatty_se_fisher_tip"));
             _fisher.m_swimSpeedModifier = 0.10f;
             _fisher.m_icon = SynergyIcons.Resolve("Fisherman", SynergyIcons.Fisherman);
             FishermanHash = _fisher.NameHash();
 
             // Lumberjack's Feast: 3 Meat + 1 Drink -> carry weight & woodcutting damage.
-            _lumber = CreateBase("SE_Fatty_Lumberjack", "Lumberjack's Feast",
-                "Fed and ready to fell forests.\nBonus carry weight and woodcutting damage.");
+            _lumber = CreateBase("SE_Fatty_Lumberjack", FattyText.Token("fatty_se_lumber"),
+                FattyText.Token("fatty_se_lumber_tip"));
             _lumber.m_modifyAttackSkill = Skills.SkillType.WoodCutting;
             _lumber.m_icon = SynergyIcons.Resolve("Lumberjack", SynergyIcons.Lumberjack);
             LumberjackHash = _lumber.NameHash();

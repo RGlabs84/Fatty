@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.4.0] - The Ledger Speaks Your Language
+
+### Added
+
+- **Ten languages.** Buff names and tooltips, every Fatty message and the whole Feast Ledger now follow your game
+  language: English, German, French, Spanish, Brazilian Portuguese, Russian, Polish, Chinese (Simplified), Korean and
+  Japanese. The nine new ones are **machine translations** that no native speaker has checked yet.
+  - Fix a word, or add a language, with no rebuild: copy `BepInEx/config/Fatty/Translations/TEMPLATE-English.json`
+    into `BepInEx/config/Fatty/Translations/<Language>/` and change the words. A broken file is skipped with a
+    warning, and any word a language lacks stays English.
+  - Setting names and descriptions in the config stay English.
+
+### Changed
+
+- **The Feast Ledger is a proper window.** The ▲ FEAST tab and **F8** now close the inventory and open the Ledger in the
+  middle of the screen with its own cursor, so a click on the Ledger can no longer land in the inventory underneath it.
+  - While it is open you stand still, and the mouse wheel scrolls the Ledger instead of zooming the camera.
+  - **Esc**, its new **Close** button, or opening the inventory or map closes it. Esc no longer opens the pause menu
+    as well.
+  - Drag it by any empty part, resize it from the corner grip; it remembers both, and is never taller or wider than
+    your screen. The ▲ FEAST tab keeps its own spot.
+  - Your saved Ledger size and tab position carry over (the settings were renamed to `Feast Ledger Width/Height` and
+    `Feast Pill X/Y`; the window's own spot is the new `Feast Ledger X/Y`, centred until you move it).
+- **New icons for every Fatty buff.** All 15 are new painted icons with see-through backgrounds: the diet
+  synergies, the five drinks, Drunk, and every Getting Fat perk (which used to borrow plain drawn badges). The old ones
+  sat on a solid white or dark square.
+- Players need **1.4.0** to join a 1.4.0 server (the version check is in lockstep, as before).
+
+### Fixed
+
+- **The little food pictures in The Feast Ledger.** The icon beside each Stomach row showed a sliver of the wrong
+  picture (often just a corner mark) instead of the food. It now shows the food.
+
 ## [1.3.1] - Fewer Plates
 
 ### Fixed

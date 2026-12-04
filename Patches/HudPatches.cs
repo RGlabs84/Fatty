@@ -522,14 +522,15 @@ namespace Fatty.Patches
 
         // Same gate vanilla itself uses before acting on a bare keypress (see e.g. Player.Update's
         // interact-key check in the decompile) - without it, F8 would also fire while typing in
-        // chat/console or with a menu open.
+        // chat/console or with the pause menu open. The inventory is NOT on the list since 1.4.0
+        // (menus schema v2): F8 over the inventory closes it and opens the Ledger, like clicking the
+        // pill does (FeastLedgerGui.Open).
         private static bool CanAcceptHotkey()
         {
             return (Chat.instance == null || !Chat.instance.HasFocus())
                 && !Console.IsVisible()
                 && !TextInput.IsVisible()
-                && !Menu.IsVisible()
-                && !InventoryGui.IsVisible();
+                && !Menu.IsVisible();
         }
 
         private static Transform[] BuildSlotRoots(Image[] icons)

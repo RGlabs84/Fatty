@@ -12,13 +12,11 @@ namespace Fatty.Synergies
     {
         private const int Size = 64;
 
-        // Valheim's status-effect HUD template draws our sprite over its own icon slot background,
-        // which is light/parchment-coloured - our artwork and procedural badges are circular with
-        // transparent corners, so those corners were showing that light background through as an ugly
-        // white square around the badge. Baking every icon onto this opaque dark backdrop (instead of
-        // leaving true transparency) means only OUR colour ever shows, regardless of what Valheim's
-        // own template looks like behind it.
-        private static readonly Color BackgroundColor = new Color(0.05f, 0.05f, 0.06f, 1f);
+        // 1.4.0: real transparency. Until 1.3.1 every icon was flattened onto an opaque dark square here, on the theory
+        // that Valheim's status-effect slot showed a light background through transparent corners. Measured 2026-12-04:
+        // the white square was baked into the old PNGs themselves (no pixel had alpha 0, corners were ARGB 220,254,254,254),
+        // so the flattening only traded a white square for a dark one. The 1.4.0 icons (15 painted PNGs, Icons/README.txt)
+        // carry a real alpha channel and are drawn as they are, like vanilla's own status icons.
 
         // Returns the embedded PNG for baseName ("BalancedDiet", ...) if present, else the drawn fallback.
         public static Sprite Resolve(string baseName, Func<Sprite> proceduralFallback)
@@ -62,20 +60,28 @@ namespace Fatty.Synergies
                         s.CopyTo(ms);
                         byte[] data = ms.ToArray();
 
-                        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false)
-                        {
-                            wrapMode = TextureWrapMode.Clamp,
-                            filterMode = FilterMode.Bilinear,
-                            name = "Fatty_" + baseName
-                        };
+                        var loaded = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "Fatty_" + baseName + "_load" };
 
-                        if (!LoadPng(tex, data)) // sizes the texture from the PNG
+                        if (!LoadPng(loaded, data)) // sizes the texture from the PNG
                         {
-                            UnityEngine.Object.Destroy(tex);
+                            UnityEngine.Object.Destroy(loaded);
                             return null;
                         }
 
-                        FlattenAlpha(tex, BackgroundColor);
+                        // The HUD shows status icons at about 32 px; a 128 px texture minified without mipmaps shimmers and
+                        // aliases. LoadImage's mip behaviour is not something to rely on, so the pixels are copied into a
+                        // texture that is created WITH a mip chain and the chain is built here.
+                        var tex = new Texture2D(loaded.width, loaded.height, TextureFormat.RGBA32, true)
+                        {
+                            wrapMode = TextureWrapMode.Clamp,
+                            filterMode = FilterMode.Trilinear,
+                            name = "Fatty_" + baseName,
+                            hideFlags = HideFlags.HideAndDontSave
+                        };
+                        tex.SetPixels32(loaded.GetPixels32());
+                        tex.Apply(true, false);
+                        UnityEngine.Object.Destroy(loaded);
+
                         return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
                     }
                 }
@@ -102,26 +108,6 @@ namespace Fatty.Synergies
             return result is bool b && b;
         }
 
-        // Composites the (possibly transparent) decoded PNG onto an opaque backdrop, in place, so the
-        // final texture has no transparent pixels left for Valheim's own template background to show
-        // through.
-        private static void FlattenAlpha(Texture2D tex, Color bg)
-        {
-            Color[] px = tex.GetPixels();
-            for (int i = 0; i < px.Length; i++)
-            {
-                Color c = px[i];
-                float a = c.a;
-                px[i] = new Color(
-                    c.r * a + bg.r * (1f - a),
-                    c.g * a + bg.g * (1f - a),
-                    c.b * a + bg.b * (1f - a),
-                    1f);
-            }
-            tex.SetPixels(px);
-            tex.Apply(false, false);
-        }
-
         private static readonly Color Gold = new Color(0.82f, 0.66f, 0.22f, 1f);
         private static readonly Color GoldLight = new Color(1f, 0.90f, 0.45f, 1f);
 
@@ -145,7 +131,8 @@ namespace Fatty.Synergies
             {
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
-                name = "Fatty_SynergyIcon"
+                name = "Fatty_SynergyIcon",
+                hideFlags = HideFlags.HideAndDontSave
             };
 
             var px = new Color[Size * Size];
@@ -165,7 +152,7 @@ namespace Fatty.Synergies
                     Color col;
                     if (d > rOuter)
                     {
-                        col = BackgroundColor; // opaque, not transparent - see BackgroundColor comment
+                        col = Color.clear; // transparent outside the badge (1.4.0)
                     }
                     else if (d > rRingInner)
                     {
@@ -182,12 +169,10 @@ namespace Fatty.Synergies
                             col = GoldLight;
                     }
 
-                    // Soft 1px edge antialias on the outer circle - blend colour toward the opaque
-                    // backdrop instead of fading alpha, since the whole texture stays fully opaque.
-                    if (d > rOuter - 1f && d <= rOuter)
-                        col = Color.Lerp(BackgroundColor, col, Mathf.Clamp01(rOuter - d));
-
-                    col.a = 1f;
+                    // Soft 1px antialias on the outer circle, by alpha.
+                    if (d > rOuter) col.a = 0f;
+                    else if (d > rOuter - 1f) col.a = Mathf.Clamp01(rOuter - d);
+                    else col.a = 1f;
                     px[y * Size + x] = col;
                 }
             }

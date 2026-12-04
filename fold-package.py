@@ -63,7 +63,7 @@ MAX_DESCRIPTION = 250   # Thunderstore's limit
 PRE_RELEASE = r"-(alpha|beta|rc)\.[1-9][0-9]*"
 
 # What goes into the DLL. A build older than any of these is not the code that would ship.
-SOURCES = ["*.cs", "*/*.cs", f"{NAME}.csproj", "Icons/*.png"]
+SOURCES = ["*.cs", "*/*.cs", f"{NAME}.csproj", "Icons/*.png", "Translations/*/*.json"]
 
 # DebuggableAttribute(DisableOptimizations | ...) as it sits in a Debug build; bin/ is the same folder for both.
 DEBUG_BUILD_MARK = b"\x01\x00\x07\x01\x00\x00\x00\x00"

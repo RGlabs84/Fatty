@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 using Fatty.Configuration;
+using Fatty.L10n;
 
 namespace Fatty.Patches
 {
@@ -67,7 +68,7 @@ namespace Fatty.Patches
             int maxStacks = Mathf.Max(1, ConfigManager.maxFoodStacks.Value);
             if (sameFood >= maxStacks)
             {
-                blockMessage = "You cannot eat any more of this right now!";
+                blockMessage = FattyText.L("fatty_msg_stack_full");
                 LogBlock(prefabName, isDrink, sameFood, maxStacks, foodTypes.Count, drinkTypes.Count, blockMessage);
                 return false;
             }
@@ -79,14 +80,14 @@ namespace Fatty.Patches
             {
                 if (takesDrinkSlot && drinkTypes.Count >= maxDrinkSlots)
                 {
-                    blockMessage = maxDrinkSlots == 1 ? "Drink slot is full!" : "Drink slots are full!";
+                    blockMessage = FattyText.L(maxDrinkSlots == 1 ? "fatty_msg_drink_full_one" : "fatty_msg_drink_full_many");
                     LogBlock(prefabName, isDrink, sameFood, maxStacks, foodTypes.Count, drinkTypes.Count, blockMessage);
                     return false;
                 }
 
                 if (!takesDrinkSlot && foodTypes.Count >= maxFoodSlots)
                 {
-                    blockMessage = "Food slots are full!";
+                    blockMessage = FattyText.L("fatty_msg_food_full");
                     LogBlock(prefabName, isDrink, sameFood, maxStacks, foodTypes.Count, drinkTypes.Count, blockMessage);
                     return false;
                 }

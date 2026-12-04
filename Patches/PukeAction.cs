@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using Fatty.Configuration;
+using Fatty.L10n;
 
 namespace Fatty.Patches
 {
@@ -64,7 +65,7 @@ namespace Fatty.Patches
                 var foods = player.m_foods;
                 if (foods == null || foods.Count == 0)
                 {
-                    player.Message(MessageHud.MessageType.Center, "There is nothing left to give.");
+                    player.Message(MessageHud.MessageType.Center, FattyText.L("fatty_puke_nothing"));
                     return;
                 }
 
@@ -78,7 +79,7 @@ namespace Fatty.Patches
                 if (Hud.instance != null) Hud.instance.DamageFlash();
 
                 player.Message(MessageHud.MessageType.Center,
-                    count == 1 ? "You puke it back up." : $"You puke up all {count} of them.");
+                    count == 1 ? FattyText.L("fatty_puke_one") : FattyText.L("fatty_puke_many", count));
 
                 if (ConfigManager.debugMode.Value)
                     FattyPlugin.Instance.Log.LogInfo($"Fatty: Puke button emptied {count} stomach entries.");

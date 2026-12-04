@@ -299,3 +299,52 @@ have flipped Motion Blur in the menu while drunk.
 `stat` still works. Unconfirmed cause: the remote shell's `ulimit -n` is 1024 and sshfs maps a
 generic SFTP failure to EPERM, so handle exhaustion fits. Seen 2026-11-16; it cleared by itself. Retry, or copy reference files to local
 scratch first; it is not a permissions change.
+
+## Menus schema v2 and 9L (1.4.0, unreleased as of 2026-12-04)
+
+The Feast Ledger follows `libs-Tools/IMPLEMENTATIONS/MENUS-SCHEMA-V2.md` and every player-visible string follows
+`9L-LOCALIZATION.md`. **The section "The Feast Ledger closes with the inventory (1.1.11)" above is superseded:** the
+Ledger is now a MODAL window that closes the inventory when it opens (owner, 2026-12-04), and the pill is a separate
+HUD readout with its own spot (`Feast Pill X/Y`, migrated from the old `Food Breakdown Panel X/Y`; the window's
+`Feast Ledger Width/Height` came from the old Width/Height). The window is `UI/FattyWindow.cs` (Njord's `NjordWindow`
+plus Fatty's resize grip); the input gate is `Patches/GuiInputPatches.cs` (rule 8a, Let It Grow's patches, plus a
+`Menu.Show` prefix for rule 8b); the theme is the SHARED `libs-Tools/SharedUI/GiltFrameTheme.cs` (Fatty's copy is gone).
+
+- **A `GUI.Window` callback runs AFTER the OnGUI that called `GUI.Window` returns (rule 10b).** So anything set inside
+  the callback is read at the START of the next `Draw`, and the 1.1.10 display-scale fix (identity `GUI.matrix` +
+  hardware-cursor `mousePosition`) is applied INSIDE each window callback: applied around the `GUI.Window` call and
+  restored in a `finally`, it was already undone by the time the controls hit-tested.
+- **Queued actions run only on a Layout pass** (`FeastLedgerGui._pending`, rule 11): foldouts and Puke add or remove
+  rows, and changing the control list between a pass's Layout and its event throws.
+- **`InventoryGui.IsVisible()` stays true ~2 frames after `Hide()`** (`m_hiddenFrames <= 1`). The Ledger that just
+  closed the inventory ignores it for up to 30 frames (`_inventoryGrace`) or rule 9 closes it on the frame it opened.
+- **Esc:** `Tick` (from `Plugin.Update`) closes on Esc and stamps `ClosedByEscFrame`; the `Menu.Show` prefix refuses
+  the pause menu while open and on that frame, because `Menu.Update` reads the same Esc in an order we do not control.
+- **9L:** `L10n/FattyLocalization.cs` (namespace `Fatty.L10n`, NOT `Fatty.Localization`: that would shadow Valheim's
+  global `Localization` class in every file under `Fatty`). Status-effect `m_name`/`m_tooltip`/`m_startMessage` are
+  `$fatty_se_*` tokens (vanilla localizes them; `NameHash()` hashes `se.name`, so nothing keyed moves). Category KEYS
+  (`Meat`, `Produce`...) stay English: they are save keys; `FoodMilestones.CategoryLabel` translates for display.
+  The HUD's `m`/`s` timer and `xN` badge copy vanilla's own hard-coded format and stay as they are.
+  Gate: `python -I tools/check_translations.py` (PASS/FAIL with a denominator; `--english` rewrites the English file).
+- **Shared theme consumer conflict:** Fatty passes its `Feast Ledger Font Size Delta` to `EnsureBuilt`; another mod
+  asking for a different delta in the same frame wins that frame (logged once). See SharedInfrastructure.md.
+
+## Status-effect icons are real transparency (1.4.0)
+
+All 15 icon slots are embedded painted PNGs in `Icons/` (128 px RGBA, corners alpha 0; generated on TheWall with
+FLUX klein through DLNE's takeover lease, owner-picked, candidates in the local `IconReview/2026-12-04`, not in git).
+`SynergyIcons` no longer flattens anything onto a dark square: the 1.3.x `FlattenAlpha` "fix" was answering a white
+square that was baked INTO the old PNGs (no pixel had alpha 0), not anything Valheim's HUD drew. Icons are copied into
+a texture created WITH a mip chain (Trilinear): the HUD shows them at ~32 px, and a 128 px texture minified without
+mips shimmers. The procedural fallback badge is transparent outside its circle too. There are **19** Fatty status
+effects (4 synergies, 5 drinks incl. Drunk, 10 milestone perks) sharing the 15 icons.
+
+## In-game test (tools/fatty-autotest, 2026-12-04)
+
+`FattyAutoTest` (ported from Njord's driver) + `run-autotest.ps1` (private client copy, private saves, registry and
+real-save hashes checked before/after) + `gate-run.ps1` (build, fold, driver, test as ONE heavy job). Phases: A boot,
+W world, F a real meal (stacking, Balanced Diet, all 19 SE icons embedded/transparent/mipped), U the Ledger's
+menus-v2 rules, L every 9L token in ten languages with screenshots. Run it on the PACKED zip:
+`heavy.ps1 6G fatty-gate powershell -File tools\fatty-autotest\gate-run.ps1` (add `-ForceFold` only for a version
+that was never uploaded). Results: `%USERPROFILE%\valheim-testbed\autotest-fatty\runs\<ts>\results.txt` + `img\`.
+The real Esc KEY and player death are not driven (INFO lines say so).

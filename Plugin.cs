@@ -8,7 +8,7 @@ namespace Fatty
     {
         public const string PluginGUID = "wubarrk.fatty";
         public const string PluginName = "Fatty";
-        public const string PluginVersion = "1.3.1";
+        public const string PluginVersion = "1.4.0";
 
         private readonly Harmony _harmony = new Harmony(PluginGUID);
 
@@ -37,6 +37,12 @@ namespace Fatty
             // Note: Apply Harmony patches
             _harmony.PatchAll();
 
+            // 9L: Fatty's words in every language (L10n/FattyLocalization.cs). The files are read once here; a Localization
+            // that is already up gets the words now, every later language from the SetupLanguage postfix.
+            L10n.FattyLocalization.Setup();
+            try { L10n.FattyLocalization.Apply(global::Localization.instance, null); }
+            catch (System.Exception ex) { Log.LogWarning($"Fatty [Localization] {ex.Message}"); }
+
             Log.LogInfo($"{PluginName} v{PluginVersion} loaded successfully! Time to get fat.");
         }
 
@@ -48,6 +54,18 @@ namespace Fatty
 
         private void Update()
         {
+            // Menus schema v2 rules 8b, 9 and 12 for the Feast Ledger: Esc, a vanilla menu, or the player's death closes it.
+            // Here rather than in OnGUI: every Update runs before any OnGUI, and the input gate is read from Update.
+            try
+            {
+                Patches.FeastLedgerGui.Tick();
+            }
+            catch (System.Exception ex)
+            {
+                Log.LogError($"Fatty Mod: Feast Ledger tick failed, closing it. Reason: {ex}");
+                try { Patches.FeastLedgerGui.Close(); } catch { /* already reported above */ }
+            }
+
             if (_drunkVisionFailed) return;
             try
             {
@@ -72,6 +90,9 @@ namespace Fatty
         {
             try
             {
+                // OnGUI runs after every Update/LateUpdate writer in the frame, so re-freeing the cursor here wins against
+                // another mod's per-frame relock while the Ledger is open (rule 8a).
+                Patches.GuiInputPatches.EnforceFreeCursor();
                 Patches.FeastLedgerGui.Draw();
             }
             catch (System.Exception ex)

@@ -4,7 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>Fatty</AssemblyName>
     <Description>A Valheim food overhaul mod with stacking, synergies, and more.</Description>
-    <Version>1.3.1</Version>
+    <Version>1.4.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RootNamespace>Fatty</RootNamespace>
@@ -96,6 +96,23 @@
        If a file is absent, the mod draws a procedural fallback icon instead. -->
   <ItemGroup>
     <EmbeddedResource Include="Icons\*.png" />
+  </ItemGroup>
+
+  <!-- Menus schema v2 (1.4.0): the shared VikingOS gilt frame, compiled in from libs-Tools like Njord and Let It Grow,
+       never a copy (libs-Tools/IMPLEMENTATIONS/MENUS-SCHEMA-V2.md). Fatty's own Patches/GiltFrameTheme.cs was removed. -->
+  <ItemGroup>
+    <Compile Include="..\libs-Tools\SharedUI\GiltFrameTheme.cs" />
+  </ItemGroup>
+
+  <!-- tools/ holds the in-game test driver (its own project) and scripts: never compiled into the mod. -->
+  <ItemGroup>
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**" />
+  </ItemGroup>
+
+  <!-- 9L (1.4.0): the built-in languages, embedded as Fatty.Translations.<Language>.json (L10n/FattyLocalization.cs). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\**\fatty.json" LogicalName="Fatty.Translations.$([System.String]::Copy('%(RecursiveDir)').Replace('\','').Replace('/','')).json" />
   </ItemGroup>
 
 </Project>

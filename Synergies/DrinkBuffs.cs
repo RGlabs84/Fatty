@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Fatty.L10n;
 using Fatty.Configuration;
 
 namespace Fatty.Synergies
@@ -82,29 +83,29 @@ namespace Fatty.Synergies
 
         private static void Build()
         {
-            var arcane = CreateBase("SE_Fatty_ArcaneDraught", "Arcane Draught",
-                "The old magic runs in you.\nEitr regeneration and magic skills improved.");
+            var arcane = CreateBase("SE_Fatty_ArcaneDraught", FattyText.Token("fatty_se_arcane"),
+                FattyText.Token("fatty_se_arcane_tip"));
             arcane.m_icon = SynergyIcons.Resolve("ArcaneDraught", SynergyIcons.ArcaneDraught);
             Add("Eitr", arcane);
 
-            var warrior = CreateBase("SE_Fatty_WarriorsDraught", "Warrior's Draught",
-                "Fed for the fight.\nSword and axe skill improved.");
+            var warrior = CreateBase("SE_Fatty_WarriorsDraught", FattyText.Token("fatty_se_warrior"),
+                FattyText.Token("fatty_se_warrior_tip"));
             warrior.m_icon = SynergyIcons.Resolve("WarriorsDraught", SynergyIcons.WarriorsDraught);
             Add("Meat", warrior);
 
-            var reveler = CreateBase("SE_Fatty_RevelersDraught", "Reveler's Draught",
-                "The feast is on.\nStamina regeneration, running and jumping improved.");
+            var reveler = CreateBase("SE_Fatty_RevelersDraught", FattyText.Token("fatty_se_reveler"),
+                FattyText.Token("fatty_se_reveler_tip"));
             reveler.m_icon = SynergyIcons.Resolve("RevelersDraught", SynergyIcons.RevelersDraught);
             Add("Sweet", reveler);
 
-            var seafarer = CreateBase("SE_Fatty_SeafarersDraught", "Seafarer's Draught",
-                "Salt in your blood.\nSwimming and fishing improved.");
+            var seafarer = CreateBase("SE_Fatty_SeafarersDraught", FattyText.Token("fatty_se_seafarer"),
+                FattyText.Token("fatty_se_seafarer_tip"));
             seafarer.m_swimSpeedModifier = 0.10f;
             seafarer.m_icon = SynergyIcons.Resolve("SeafarersDraught", SynergyIcons.SeafarersDraught);
             Add("Fish", seafarer);
 
-            _drunk = CreateBase("SE_Fatty_Drunk", "Drunk",
-                "Skal!\nHarder hitting and harder to stagger - but your guard is a rumour.");
+            _drunk = CreateBase("SE_Fatty_Drunk", FattyText.Token("fatty_se_drunk"),
+                FattyText.Token("fatty_se_drunk_tip"));
             _drunk.m_icon = SynergyIcons.Resolve("Drunk", SynergyIcons.Drunk);
             DrunkHash = _drunk.NameHash();
 

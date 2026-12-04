@@ -1,4 +1,5 @@
 using UnityEngine;
+using Fatty.L10n;
 using Fatty.Configuration;
 using Fatty.Synergies;
 
@@ -87,38 +88,48 @@ namespace Fatty.Progression
 
         private static void Build()
         {
-            _fish1 = CreateBase("SE_Fatty_MilestoneFish1", "Sea Legs I", "A lifetime of fish.\nSwim speed permanently improved.");
+            _fish1 = CreateBase("SE_Fatty_MilestoneFish1", FattyText.Token("fatty_se_fish1"),
+                FattyText.Token("fatty_se_fish1_tip"));
             _fish1.m_icon = SynergyIcons.Resolve("MilestoneFish", SynergyIcons.Fisherman);
             // Tier 2 is Fish's alternate reward - swim stamina reduction instead of more swim speed
             // (see FoodMilestones' header comment) - so this effect sets m_swimStaminaUseModifier,
             // not m_swimSpeedModifier like its tier-1/3 siblings.
-            _fish2 = CreateBase("SE_Fatty_MilestoneFish2", "Sea Legs II", "Practically part fish by now.\nSwim stamina cost permanently reduced.");
+            _fish2 = CreateBase("SE_Fatty_MilestoneFish2", FattyText.Token("fatty_se_fish2"),
+                FattyText.Token("fatty_se_fish2_tip"));
             _fish2.m_icon = SynergyIcons.Resolve("MilestoneFish", SynergyIcons.Fisherman);
-            _fish3 = CreateBase("SE_Fatty_MilestoneFish3", "Sea Legs III", "The sea knows your name.\nSwim speed permanently improved further.");
+            _fish3 = CreateBase("SE_Fatty_MilestoneFish3", FattyText.Token("fatty_se_fish3"),
+                FattyText.Token("fatty_se_fish3_tip"));
             _fish3.m_icon = SynergyIcons.Resolve("MilestoneFish", SynergyIcons.Fisherman);
 
             // Internal names stay "...Veg..." deliberately even though the category is now Produce:
             // se.name feeds NameHash(), which is the identity SEMan/ObjectDB key these effects by.
             // Renaming them would orphan the copy already active on a character mid-session for no
             // player-visible gain - the displayed name and tooltip are what anyone actually reads.
-            _veg1 = CreateBase("SE_Fatty_MilestoneVeg1", "Well Nourished I", "A lifetime of greens and orchard fruit.\nHealth, stamina and eitr regeneration permanently improved.");
+            _veg1 = CreateBase("SE_Fatty_MilestoneVeg1", FattyText.Token("fatty_se_veg1"),
+                FattyText.Token("fatty_se_veg1_tip"));
             _veg1.m_icon = SynergyIcons.Resolve("MilestoneVeg", SynergyIcons.BalancedDiet);
-            _veg2 = CreateBase("SE_Fatty_MilestoneVeg2", "Well Nourished II", "Your diet is the envy of the village.\nRegeneration permanently improved further.");
+            _veg2 = CreateBase("SE_Fatty_MilestoneVeg2", FattyText.Token("fatty_se_veg2"),
+                FattyText.Token("fatty_se_veg2_tip"));
             _veg2.m_icon = SynergyIcons.Resolve("MilestoneVeg", SynergyIcons.BalancedDiet);
-            _veg3 = CreateBase("SE_Fatty_MilestoneVeg3", "Well Nourished III", "A truly balanced life.\nRegeneration permanently improved further still.");
+            _veg3 = CreateBase("SE_Fatty_MilestoneVeg3", FattyText.Token("fatty_se_veg3"),
+                FattyText.Token("fatty_se_veg3_tip"));
             _veg3.m_icon = SynergyIcons.Resolve("MilestoneVeg", SynergyIcons.BalancedDiet);
 
             // The five tier-2-only alternate rewards - each a single always-on effect, mirroring the
             // flavour of that category's own drink buff/synergy (Warrior's Draught = Swords+Axes,
             // Arcane Draught = eitr regen, Reveler's = stamina regen, Seafarer's/Fisherman's = swim
             // stamina reduction).
-            _meatSkill = CreateBase("SE_Fatty_MilestoneMeatSkill", "Warrior's Build", "A lifetime of meat.\nSword and axe skill permanently improved.");
+            _meatSkill = CreateBase("SE_Fatty_MilestoneMeatSkill", FattyText.Token("fatty_se_meatskill"),
+                FattyText.Token("fatty_se_meatskill_tip"));
             _meatSkill.m_icon = SynergyIcons.Resolve("MilestoneMeat", SynergyIcons.WarriorsDraught);
-            _staminaRegen = CreateBase("SE_Fatty_MilestoneStaminaRegen", "Boundless Energy", "A lifetime of sweets.\nStamina regeneration permanently improved.");
+            _staminaRegen = CreateBase("SE_Fatty_MilestoneStaminaRegen", FattyText.Token("fatty_se_staminaregen"),
+                FattyText.Token("fatty_se_staminaregen_tip"));
             _staminaRegen.m_icon = SynergyIcons.Resolve("MilestoneSweet", SynergyIcons.RevelersDraught);
-            _eitrRegen = CreateBase("SE_Fatty_MilestoneEitrRegen", "Arcane Constitution", "A lifetime of eitr food.\nEitr regeneration permanently improved.");
+            _eitrRegen = CreateBase("SE_Fatty_MilestoneEitrRegen", FattyText.Token("fatty_se_eitrregen"),
+                FattyText.Token("fatty_se_eitrregen_tip"));
             _eitrRegen.m_icon = SynergyIcons.Resolve("MilestoneEitr", SynergyIcons.ArcaneDraught);
-            _hpRegen = CreateBase("SE_Fatty_MilestoneHpRegen", "Iron Constitution", "A lifetime of eating well.\nHealth regeneration permanently improved.");
+            _hpRegen = CreateBase("SE_Fatty_MilestoneHpRegen", FattyText.Token("fatty_se_hpregen"),
+                FattyText.Token("fatty_se_hpregen_tip"));
             _hpRegen.m_icon = SynergyIcons.Resolve("MilestoneFatness", SynergyIcons.BalancedDiet);
 
             _built = true;

@@ -1,209 +1,242 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using Fatty.Configuration;
+using Fatty.L10n;
 using Fatty.Progression;
+using Fatty.UI;
+using SharedUI;
 
 namespace Fatty.Patches
 {
-    // The Feast Ledger - Fatty's own version of Njord's ship-telemetry HUD
-    // (Njord\HUD\NjordHudManager.cs), built the same way: legacy Unity IMGUI (OnGUI/GUILayout/
-    // GUI.Window/Event.current), not uGUI Canvas+RectTransform.
+    // The Feast Ledger, menus schema v2 (1.4.0; libs-Tools/IMPLEMENTATIONS/MENUS-SCHEMA-V2.md, owner 2026-12-04).
     //
-    // The previous panel (PanelShell + the old FoodBreakdownUI toggle/panel) was uGUI, and neither
-    // its on-screen toggle nor its drag handle worked reliably - both go through Unity's
-    // EventSystem/GraphicRaycaster pipeline, which the Hud's own canvas was never built to support
-    // (vanilla HUD has no clickable elements at all), and that held true even after
-    // CanvasGroup.ignoreParentGroups was added as a defensive fix. IMGUI sidesteps that pipeline
-    // completely - Event.current is read directly every OnGUI call regardless of any Canvas/
-    // EventSystem/GraphicRaycaster state - which is exactly why Njord's panel "just works". This
-    // ports that mechanism rather than continuing to debug the raycast.
+    // Two pieces:
+    //   - the LEDGER, a modal FattyWindow (UI/FattyWindow.cs): opened with F8 or by clicking the pill, it closes the
+    //     inventory as it opens (owner's choice, 2026-12-04), frees the cursor and holds the player's input while open
+    //     (Patches/GuiInputPatches.cs, rule 8a), and closes itself on Esc, its Close button, a vanilla menu, or the
+    //     player's death (rules 6, 8b, 9, 12). It keeps the corner resize grip it always had (owner, 2026-12-04).
+    //   - the PILL ("▲ FEAST"), a HUD readout that takes rules 3 and 4 only: it stays on screen while the Ledger is shut,
+    //     drags anywhere, remembers its own spot, and opens the Ledger when clicked (clickable whenever the cursor is free).
     //
-    // GUI.Window (not a hand-rolled Rect+drag, which Njord used because it had no interactive
-    // content) is used here because the panel body has its own clickable foldouts; GUI.DragWindow is
-    // scoped to just the title bar strip so dragging never fights with clicking a foldout below it.
-    // Resizing (a gap in Njord's own panel - it only has a fixed WIDTH/HEIGHT const) is handled the
-    // same way Njord handles dragging: a manual Event.current-driven Rect adjustment, just for a
-    // corner grip drawn outside the window instead of the whole panel.
+    // Before 1.4.0 the pill and the panel were one window that could only be clicked while the inventory freed the cursor,
+    // so clicks on it also landed in the inventory beneath it. The 1.1.x click-handling fixes (hardware cursor, identity
+    // GUI.matrix) are kept: the pill's click is still tracked from the hardware cursor, and FattyWindow applies the matrix
+    // fix inside its callback.
     //
-    // Chrome (border/panel/text styles) comes from GiltFrameTheme - see that file's header for where
-    // it's ported from and why. The open window's frame (GiltFrameTheme.Band + corner ornaments) is
-    // considerably thicker than the old flat panel this replaced, so MinWidth/MinHeight and the
-    // default size are all larger than before - small enough to clip the ornamented corners at the
-    // OLD minimums, and GiltFrameTheme.Body() is used for the content area specifically so text is
-    // laid out inside the frame's Band+Pad inset rather than under it.
+    // Rule 10b: a GUI.Window callback runs AFTER the OnGUI that called GUI.Window returns. Anything the Ledger's body
+    // decides (open a foldout, puke) is queued in _pending and run at the start of the next LAYOUT pass (rule 11), so the
+    // control list never changes between a pass's Layout and its event.
     internal static class FeastLedgerGui
     {
-        private const int WindowId = 0x4A7791;
-        private const float ToggleButtonWidth = 28f;
-        private const float ClosedWidth = 110f;
-        private const float ClosedHeight = 30f;
-        private const float GripSize = 16f;
         private const float MinWidth = 340f, MaxWidth = 900f;
-        private const float MinHeight = 280f, MaxHeight = 700f;
+        private const float MinHeight = 280f, MaxHeight = 1200f;
+        private const float PillWidth = 110f, PillHeight = 30f;
+        private const float ClickSlop = 4f;   // move further than this and it was a drag, not a click
+        private const int InventoryGraceFrames = 30;
+        private const float IconSize = 18f;
 
-        private static bool _initialized;
+        private static readonly int PillWindowId = "Fatty_FeastPill".GetStableHashCode();
+
+        private static FattyWindow _window;
         private static bool _open;
 
-        // Tracks whether the game was showing a cursor-freeing menu on the previous pass, so the
-        // panel can be collapsed on the FALLING edge of that state - see CollapseWhenGameResumes.
-        private static bool _menuWasOpen;
-        private static Rect _rect;
+        public static bool IsOpen => _open;
 
-        // Window position is committed to config on drag RELEASE, not per frame - see CommitPositionIfSettled.
-        private static Vector2 _committedPos = new Vector2(float.NaN, float.NaN);
+        /// <summary>The frame Esc closed the Ledger: Menu.Show is refused on it (rule 8b, GuiInputPatches).</summary>
+        public static int ClosedByEscFrame = -1;
 
-        private static bool _resizing;
-        private static Vector2 _resizeStartMouse;
-        private static Vector2 _resizeStartSize;
+        // InventoryGui.IsVisible() stays true for ~2 frames after Hide() (it counts m_hiddenFrames <= 1), so the Ledger
+        // that just closed the inventory must not read that as "a vanilla menu opened" and close itself (rule 9).
+        private static int _inventoryGrace;
 
-        // Closed-pill press tracking - see HandleClosedPillClick.
+        // Rule 11: one queued change, run at the start of the next Layout pass.
+        private static Action _pending;
+
+        // ---- the pill (HUD readout: rules 3 and 4) ----
+        private static Rect _pillRect = new Rect(1f, 2f, PillWidth, PillHeight);
+        private static bool _pillInit;
+        private static bool _pillPositionDirty;
         private static bool _pillPressed;
-        private static bool _pillHovering;
         private static Vector2 _pillPressPos;
-        private const float ClickSlop = 4f;   // move further than this and it was a drag, not a click
+        private static bool _pillHovering;
 
-        private static Vector2 _scroll;
+        // ---- body state ----
         private static bool _milestonesOpen;
         private static bool _feastLogOpen;
         private static readonly Dictionary<string, bool> _stomachExpanded = new Dictionary<string, bool>();
 
         private static bool _stylesReady;
-        private static GUIStyle _windowStyle;
-        private static GUIStyle _closedPillStyle;
-        private static GUIStyle _toggleBtnStyle;
+        private static GUIStyle _pillStyle;
         private static GUIStyle _pukeBtnStyle;
         private static GUIStyle _pukeArmedStyle;
         private static GUIStyle _foldoutStyle;
         private static GUIStyle _smallLabelStyle;
         private static GUIStyle _feastLogStyle;
-        private static GUIStyle _gripStyle;
         private static GUIStyle _wrappingValueStyle;
         private static GUIStyle _wrappingHeaderStyle;
-
-        private const float IconSize = 18f;
 
         private static readonly StringBuilder _sb = new StringBuilder(256);
         private static Dictionary<string, GameObject> _itemPrefabCache;
 
-        // Called from HudPatches.Hud_UpdateFood_Prefix's F8-hotkey poll and, once styles exist, from
-        // the toggle button drawn in the title bar itself - the click path this whole file exists to
-        // make reliable again.
-        // Collapses the open panel the moment the game returns to play, so it behaves like every
-        // other window Valheim puts on screen instead of being the one thing left hanging over the
-        // world after ESC or the inventory closes.
-        //
-        // The trigger is the FALLING EDGE of "a cursor-freeing menu is up", not the state itself.
-        // Testing the state directly would be wrong in both directions: it would slam the panel shut
-        // on the very first pass after an F8 open (F8 is only accepted while no menu is up - see
-        // HudPatches.CanAcceptHotkey), and it would re-close it every frame afterwards, so the pill
-        // could never reopen. Latching the previous value means this fires exactly once per close.
-        //
-        // Only the OPEN panel is collapsed. The closed pill is the toggle itself and stays put; it is
-        // the only way back in, and hiding it would strand the panel with no in-game recovery - the
-        // same failure mode 1.1.10's clamp fix existed to remove.
-        //
-        // Deliberately NOT limited to panels that were opened by clicking the pill. A panel opened
-        // with F8 closes on the next menu cycle too: one rule is predictable, whereas "it depends how
-        // you opened it" is the kind of state nobody can hold in their head while playing.
-        //
-        // Runs after Draw()'s null-player guard, so it is never reached on a dedicated server where
-        // InventoryGui and Menu have no instance.
-        private static void CollapseWhenGameResumes()
-        {
-            // Both are the same test vanilla itself uses to decide whether the pointer is free, and
-            // they are the only two states in which this panel can be clicked at all.
-            bool menuOpen = InventoryGui.IsVisible() || Menu.IsVisible();
+        // ---- open / close ----------------------------------------------------
 
-            if (_menuWasOpen && !menuOpen) _open = false;
-
-            _menuWasOpen = menuOpen;
-        }
-
+        /// <summary>F8 (HudPatches) and the pill: shut if open, else open.</summary>
         internal static void Toggle()
         {
-            EnsureInit();
-            _open = !_open;
+            if (_open) Close();
+            else Open();
         }
 
-        // Called every frame from FattyPlugin.OnGUI().
-        internal static void Draw()
+        /// <summary>Opens the Ledger, closing the inventory first. Refused while the pause menu is up or with no player.</summary>
+        internal static void Open()
         {
-            if (Player.m_localPlayer == null) return;
+            if (_open) return;
+            Player player = Player.m_localPlayer;
+            if (player == null || player.IsDead()) return;
+            if (Menu.IsVisible() || Minimap.IsOpen()) return;
 
-            EnsureInit();
-            EnsureStyles();
-
-            CollapseWhenGameResumes();
-
-            // Fatty lays every rect out in raw screen pixels, so it needs the identity transform - and
-            // in a loaded profile it does not get one. Measured in game from a real session (2560x1440):
-            // on MOUSE-EVENT passes something upstream leaves GUI.matrix carrying a 1.1 scale plus a
-            // ~143px y translation, while REPAINT passes arrive untransformed. Event.current.mousePosition
-            // is reported through that matrix, so on exactly the passes that decide a click - and only
-            // those - every control in this file was hit-testing against a position ~10% shrunk and 143px
-            // low. GUI.Button's hover, decided on repaint, kept working perfectly, which is precisely the
-            // "it highlights but will not click" report; F8 was unaffected because a keyboard poll never
-            // touches a coordinate at all. Restored afterwards, because the plugins drawing after this one
-            // are entitled to whatever state they were handed.
-            Matrix4x4 prevMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.identity;
-
-            // Resetting the matrix is NOT enough on its own, and the reason is worth stating because it
-            // cost a round trip: Unity transforms Event.current.mousePosition when the event is DISPATCHED
-            // into OnGUI, not when it is read. Clearing GUI.matrix here therefore fixes drawing while
-            // leaving the pointer exactly as skewed as it arrived - which is why resetting the matrix made
-            // the pill (hit-tested against the hardware cursor) work while every control INSIDE the panel,
-            // which goes through GUI/GUILayout and reads Event.current.mousePosition, stayed off.
-            //
-            // Measured: the pointer arrives divided by 1.100 in a space 1.1x the reported Screen size
-            // (2816x1584 against a real 2560x1440), consistent to four decimal places over every sample.
-            // Overwriting it with the true screen position fixes every control at once - GUI.Button, the
-            // foldouts, the scroll view, the close button - instead of one hit-test at a time.
-            //
-            // Restored in the finally with the matrix. Event.current is shared with whatever draws after
-            // this plugin, and while the value written here is the truthful one, silently reshaping another
-            // mod's input is not this mod's call to make.
-            Event ev = Event.current;
-            Vector2 prevMouse = ev != null ? ev.mousePosition : Vector2.zero;
-            if (ev != null) ev.mousePosition = MouseGui();
-
-            try
+            if (InventoryGui.IsVisible())
             {
-            // Latched BEFORE the window runs, and every test below uses the latch rather than _open.
-            //
-            // DrawClosedPill's button assigns _open = true from INSIDE the GUI.Window callback, so by
-            // the time control returns here _open no longer describes what was drawn - but `result`
-            // still does, and on that frame `result` is the 110x30 closed pill. Testing _open therefore
-            // adopted the PILL's size as the panel's size the instant it was clicked: _rect became
-            // 110x30, far under MinWidth/MinHeight, and nothing re-clamps it after EnsureInit, so the
-            // panel "opened" as a stub whose GiltFrameTheme.Body() works out to a negative height and
-            // threw out of GUILayout.BeginArea. A separate bug from the matrix above - it needed the
-            // click to land before it could bite - but it would have been the very next failure.
-            bool wasOpen = _open;
-
-            Rect drawRect = wasOpen ? _rect : new Rect(_rect.x, _rect.y, ClosedWidth, ClosedHeight);
-
-            // BEFORE GUI.Window, so this sees the raw event whatever the window does with it afterwards.
-            if (!wasOpen) HandleClosedPillClick(drawRect);
-
-            Rect result = GUI.Window(WindowId, drawRect, DrawWindow, GUIContent.none, _windowStyle);
-
-            _rect.x = result.x;
-            _rect.y = result.y;
-
-            if (wasOpen)
-            {
-                // Clamped, not adopted raw. HandleResize already clamps while dragging the grip, but
-                // this is the only guard on the value that actually persists - and a _rect below
-                // MinWidth/MinHeight is not a cosmetic problem, it is the unrecoverable stub above.
-                _rect.width = Mathf.Clamp(result.width, MinWidth, MaxWidth);
-                _rect.height = Mathf.Clamp(result.height, MinHeight, MaxHeight);
-                HandleResize();
+                InventoryGui.instance?.Hide();
+                _inventoryGrace = InventoryGraceFrames;
             }
 
-            ClampWindowToScreen();
-            CommitPositionIfSettled();
+            if (_window == null)
+            {
+                _window = new FattyWindow("FeastLedger", MinWidth, MaxWidth, MinHeight, MaxHeight,
+                    () => ConfigManager.feastLedgerX, () => ConfigManager.feastLedgerY,
+                    () => ConfigManager.feastLedgerWidth, () => ConfigManager.feastLedgerHeight);
+            }
+            _window.Open();
+            _pending = null;
+            _open = true;
+        }
+
+        /// <summary>Closes properly: saves a spot that was dragged but not released, drops queued actions, and (through
+        /// IsOpen) releases the input gate.</summary>
+        internal static void Close()
+        {
+            if (!_open) return;
+            _open = false;
+            _pending = null;
+            _inventoryGrace = 0;
+            try { _window?.Closing(); }
+            catch (Exception ex) { FattyPlugin.Instance?.Log.LogWarning($"Fatty [Ledger] close: {ex.Message}"); }
+        }
+
+        /// <summary>From FattyPlugin.Update (every Update runs before any OnGUI): rules 8b, 9 and 12.</summary>
+        internal static void Tick()
+        {
+            if (!_open) return;
+
+            Player player = Player.m_localPlayer;
+            if (player == null || player.IsDead())          // rule 12: the Ledger's target is the local player
+            {
+                Close();
+                return;
+            }
+
+            if (ZInput.GetKeyDown(KeyCode.Escape))           // rule 8b: Esc closes ours, and Menu.Show is refused this frame
+            {
+                ClosedByEscFrame = Time.frameCount;
+                Close();
+                return;
+            }
+
+            bool inventory = InventoryGui.IsVisible();
+            if (_inventoryGrace > 0)
+            {
+                _inventoryGrace--;
+                if (!inventory) _inventoryGrace = 0;
+                inventory = false;
+            }
+
+            if (inventory || Menu.IsVisible() || Minimap.IsOpen())   // rule 9: never under a vanilla menu
+                Close();
+        }
+
+        // ---- drawing -----------------------------------------------------------
+
+        /// <summary>Called every OnGUI pass from FattyPlugin.OnGUI.</summary>
+        internal static void Draw()
+        {
+            if (Player.m_localPlayer == null)
+            {
+                if (_open) Close();
+                return;
+            }
+
+            GiltFrameTheme.EnsureBuilt(GiltFrameTheme.Gold, 1f, ConfigManager.feastLedgerFontSizeDelta.Value);
+            EnsureStyles();
+
+            // Rules 10b + 11: what the previous pass's callback decided runs here, before this pass lays anything out.
+            if (_pending != null && Event.current != null && Event.current.type == EventType.Layout)
+            {
+                Action run = _pending;
+                _pending = null;
+                try { run(); }
+                catch (Exception ex) { FattyPlugin.Instance?.Log.LogWarning($"Fatty [Ledger] {ex.Message}"); }
+            }
+
+            if (_open)
+            {
+                GuiInputPatches.EnforceFreeCursor();
+                if (_window.Draw(FattyText.L("fatty_ledger_title"), null, DrawBody, null))
+                    Close();
+            }
+            else
+            {
+                DrawPill();
+            }
+        }
+
+        // ---- the pill ----------------------------------------------------------
+
+        private static void DrawPill()
+        {
+            if (!_pillInit)
+            {
+                _pillInit = true;
+                _pillRect.x = ConfigManager.feastPillX.Value;
+                _pillRect.y = ConfigManager.feastPillY.Value;
+            }
+            ClampPill();
+
+            // Tracked BEFORE GUI.Window, from the hardware cursor: GUI.Button inside the callback highlighted on hover but
+            // never fired in loaded profiles (1.1.10). The event is not consumed, so DragWindow still drags the pill; a
+            // press that barely moved before release is a click.
+            HandlePillClick(_pillRect);
+
+            Rect before = _pillRect;
+            _pillRect = GUI.Window(PillWindowId, _pillRect, DrawPillWindow, GUIContent.none, GUIStyle.none);
+            if (_pillRect.x != before.x || _pillRect.y != before.y)
+            {
+                ClampPill();
+                _pillPositionDirty = true;
+            }
+            if (_pillPositionDirty && !Input.GetMouseButton(0))
+            {
+                _pillPositionDirty = false;
+                float nx = Mathf.Round(_pillRect.x), ny = Mathf.Round(_pillRect.y);
+                if (ConfigManager.feastPillX.Value != nx) ConfigManager.feastPillX.Value = nx;
+                if (ConfigManager.feastPillY.Value != ny) ConfigManager.feastPillY.Value = ny;
+            }
+        }
+
+        private static void DrawPillWindow(int id)
+        {
+            Matrix4x4 prevMatrix = GUI.matrix;
+            Event ev = Event.current;
+            Vector2 prevMouse = ev != null ? ev.mousePosition : Vector2.zero;
+            GUI.matrix = Matrix4x4.identity;
+            if (ev != null) ev.mousePosition = FattyWindow.MouseScreen() - _pillRect.position;
+            try
+            {
+                Rect r = new Rect(0f, 0f, PillWidth, PillHeight);
+                GUI.Box(r, "▲ " + FattyText.L("fatty_ledger_pill"), _pillStyle);
+                GUI.DragWindow(r);
             }
             finally
             {
@@ -212,50 +245,25 @@ namespace Fatty.Patches
             }
         }
 
-        // The pointer position every hit-test in this file uses, taken from the HARDWARE cursor rather
-        // than from Event.current.mousePosition.
-        //
-        // Input.mousePosition is raw device state - no GUI matrix, no clip stack, nothing between it and
-        // the driver - so it cannot be skewed by whatever another plugin left on the GUI stack. It is
-        // bottom-up where IMGUI is top-down, hence the flip. Resetting GUI.matrix in Draw() above should
-        // make Event.current.mousePosition trustworthy again on its own; this is belt and braces, and it
-        // is the version the in-game telemetry actually PROVED correct: across every logged click, the
-        // hardware position landed inside the pill while Event.current.mousePosition did not.
-        private static Vector2 MouseGui()
+        // Rule 4 for the pill: wholly on screen (it is small, so all of it, not just a band).
+        private static void ClampPill()
         {
-            Vector3 hw = Input.mousePosition;
-            return new Vector2(hw.x, Screen.height - hw.y);
+            if (Screen.width < 1 || Screen.height < 1) return;
+            _pillRect.width = PillWidth;
+            _pillRect.height = PillHeight;
+            _pillRect.x = Mathf.Clamp(_pillRect.x, 0f, Mathf.Max(0f, Screen.width - PillWidth));
+            _pillRect.y = Mathf.Clamp(_pillRect.y, 0f, Mathf.Max(0f, Screen.height - PillHeight));
         }
 
-        // Opening the panel no longer depends on DrawClosedPill's GUI.Button return value.
-        //
-        // That button highlights on hover while never firing, which is exactly the reported symptom -
-        // and hover proves much less than it looks like it does: it is applied at REPAINT time purely
-        // from "does this rect contain the mouse position", so it demonstrates that the rect and the
-        // pointer agree and nothing more. It never needs the click to arrive. GUI.Button, by contrast,
-        // only returns true if it received the MouseDown that set GUIUtility.hotControl AND the matching
-        // MouseUp; anything that consumes either half, or clears hotControl between those two passes,
-        // costs the click with no other visible effect. The profile this runs in carries 17 other
-        // plugins, several drawing their own IMGUI, so that is not hypothetical. F8 is unaffected because
-        // it is a keyboard poll that never touches IMGUI's mouse path at all - which is precisely the
-        // asymmetry that was reported.
-        //
-        // The press is therefore tracked from Event.current directly - the same way HandleResize below
-        // has always done it, and the way BarrkUI's own draggable widgets do it (UI/HudWidgets.cs:758).
-        // The event is deliberately NOT consumed: GUI.DragWindow still needs the MouseDown in order to
-        // drag the pill, and the click is only claimed on MouseUp if the pointer barely moved, so
-        // dragging and clicking stay distinct. DrawClosedPill's own `_open = true` is left in place and
-        // is harmless - both paths assign true rather than toggling, so whichever fires first wins and a
-        // second fire is a no-op.
-        private static void HandleClosedPillClick(Rect pill)
+        private static void HandlePillClick(Rect pill)
         {
             Event e = Event.current;
             if (e == null) return;
 
-            Vector2 mouse = MouseGui();
+            Vector2 mouse = FattyWindow.MouseScreen();
             bool inside = pill.Contains(mouse);
 
-            if (e.type == EventType.MouseDown && e.button == 0 && inside)
+            if (e.type == EventType.MouseDown && e.button == 0 && inside && Cursor.visible)
             {
                 _pillPressed = true;
                 _pillPressPos = mouse;
@@ -264,232 +272,67 @@ namespace Fatty.Patches
             {
                 _pillPressed = false;
                 if (inside && (mouse - _pillPressPos).sqrMagnitude <= ClickSlop * ClickSlop)
-                    _open = true;
+                    Open();
             }
 
-            // Hover transitions are logged as well as clicks, and that is the point of this build.
-            // The user reports the pill highlights on hover - and GUI.Button's hover is decided by the
-            // same "does this rect contain Event.current.mousePosition" test this method runs, just in
-            // window-local coordinates instead of screen ones (a 1-2px difference, the window origin).
-            // So hover firing while inside is NEVER true here is a contradiction, and whichever of these
-            // two lines shows up in the log resolves it:
-            //   "hover ENTER" appears        -> the rect and the pointer DO agree; the click events are
-            //                                  the thing going missing, and the fix is in event handling.
-            //   only click lines, no hover   -> they never agree, so what highlights is not this pill and
-            //                                  the clicks logged were aimed at something else entirely.
-            if (inside != _pillHovering)
+            if (ConfigManager.debugMode.Value)
             {
-                _pillHovering = inside;
-                LogPill(inside ? "hover ENTER" : "hover EXIT", e, pill, inside);
+                if (inside != _pillHovering)
+                {
+                    _pillHovering = inside;
+                    LogPill(inside ? "hover ENTER" : "hover EXIT", e, pill, inside);
+                }
+                if (e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
+                    e.rawType == EventType.MouseDown || e.rawType == EventType.MouseUp)
+                    LogPill($"{e.type}/{e.rawType} btn={e.button}", e, pill, inside);
             }
-
-            LogPillEvent(e, pill, inside);
         }
 
-        // Gated on the existing Debug Mode switch, and the reason it exists: if the pill still will not
-        // open, this says WHY without another round of guessing from source.
-        //
-        //   no MouseDown line at all      -> the events never reach Fatty's OnGUI. The cause is upstream
-        //                                    (another plugin, or the cursor state), not in this file.
-        //   MouseDown but never MouseUp   -> something claims the press mid-drag; check hotControl.
-        //   both, with inside=False       -> the rect and the pointer disagree; a coordinate-space fault.
-        //   both, inside=True, still shut -> the toggle is being undone after the fact, look at Draw().
-        //
-        // cursorVisible is logged because Valheim only frees the pointer while the inventory or the ESC
-        // menu is up, which is the one state in which this button can be clicked at all.
-        private static void LogPillEvent(Event e, Rect pill, bool inside)
-        {
-            if (!ConfigManager.debugMode.Value) return;
-            if (e.type != EventType.MouseDown && e.type != EventType.MouseUp &&
-                e.rawType != EventType.MouseDown && e.rawType != EventType.MouseUp) return;
-
-            LogPill($"{e.type}/{e.rawType} btn={e.button}", e, pill, inside);
-        }
-
-        // Logs IMGUI's mouse position next to the HARDWARE one, which is what makes this conclusive
-        // rather than another data point to interpret.
-        //
-        // Event.current.mousePosition is IMGUI space: origin top-left, y growing DOWNWARD.
-        // Input.mousePosition is hardware space: origin bottom-left, y growing UPWARD. Converting one to
-        // the other is exactly `y' = Screen.height - y`. So if `imgui` and `flipped` agree, IMGUI's idea
-        // of where the pointer is matches the real cursor and any offset is in the rect, not the input.
-        // If they DISAGREE, the pointer IMGUI is reasoning about is not the one on screen, and no amount
-        // of adjusting this file's rects will fix it - the cause is the display/window/scale setup.
-        // Screen dimensions are logged too, since a mismatch against the real desktop resolution is its
-        // own answer.
+        // Debug Mode only: IMGUI's pointer next to the hardware one, so a pill that will not open says why.
         private static void LogPill(string what, Event e, Rect pill, bool inside)
         {
-            if (!ConfigManager.debugMode.Value) return;
-
             Vector3 hw = Input.mousePosition;
-            Vector2 flipped = new Vector2(hw.x, Screen.height - hw.y);
-
             FattyPlugin.Instance.Log.LogInfo(
-                $"Fatty pill [{what}]: imgui={e.mousePosition} input={(Vector2)hw} flipped={flipped} " +
-                $"screen={Screen.width}x{Screen.height} pill={pill} inside={inside} " +
-                $"pressed={_pillPressed} cursorVisible={Cursor.visible} lockState={Cursor.lockState} " +
-                $"hotControl={GUIUtility.hotControl} open={_open}");
+                $"Fatty pill [{what}]: imgui={e.mousePosition} input={(Vector2)hw} flipped={FattyWindow.MouseScreen()} " +
+                $"screen={Screen.width}x{Screen.height} pill={pill} inside={inside} pressed={_pillPressed} " +
+                $"cursorVisible={Cursor.visible} lockState={Cursor.lockState} hotControl={GUIUtility.hotControl} open={_open}");
         }
 
-        private static void EnsureInit()
+        // ---- the Ledger's body (window-local GUILayout, inside FattyWindow's scroll view) ----------
+
+        private static void DrawBody()
         {
-            if (_initialized) return;
-            _initialized = true;
-
-            float w = Mathf.Clamp(ConfigManager.foodBreakdownPanelWidth.Value, MinWidth, MaxWidth);
-            float h = Mathf.Clamp(ConfigManager.foodBreakdownPanelHeight.Value, MinHeight, MaxHeight);
-            _rect = new Rect(ConfigManager.foodBreakdownPanelX.Value, ConfigManager.foodBreakdownPanelY.Value, w, h);
-
-            // A persisted position from a larger monitor (or the default position on a smaller screen)
-            // would put the window entirely off-screen, where it cannot be dragged back - and the
-            // position persists, so there is no in-game way to recover it.
-            ClampWindowToScreen();
-
-            // _committedPos is deliberately LEFT at its NaN sentinel here. Seeding it from the
-            // post-clamp rect made the recovery above equal to the committed value by construction,
-            // so CommitPositionIfSettled could never write it back and the off-screen coordinate
-            // survived in the .cfg forever - every launch re-derived the same rescue from the same
-            // bad stored value. NaN compares equal to nothing, which is the whole point of the
-            // sentinel: the first settled frame persists whatever the clamp recovered. It costs no
-            // spurious write, because BepInEx's ConfigEntry.Value setter early-returns when the
-            // value is unchanged, so a position that needed no rescuing never touches the disk.
-        }
-
-        // Keeps a grabbable part of the window on screen in both axes.
-        //
-        // This has to measure the rect actually being DRAWN, not _rect. While the panel is closed
-        // Draw() renders a ClosedWidth x ClosedHeight pill, but _rect still carries the OPEN size -
-        // so clamping x against _rect.width left every x in [72 - 622, -110] legal while putting the
-        // whole 110px pill off the left edge. That is exactly the state a player needs rescuing from,
-        // because the panel is closed whenever it goes missing: the recovery this method exists for
-        // was a no-op precisely when it mattered, and the bad x persisted, so it came back every
-        // launch. At MaxWidth the dead band was wider still.
-        //
-        // The "keep this much visible" figure is capped to the drawn size for the same reason:
-        // demanding 72px of a 30px-tall pill is not a constraint the pill can satisfy, and asking
-        // for more than the window has just pins it to an edge.
-        private static void ClampWindowToScreen()
-        {
-            // Alt-tab and minimise can report a 0-sized screen for a frame. Clamping to that would
-            // drag the panel to a junk coordinate and - now that the commit below is no longer gated
-            // on the window being open - persist it.
-            if (Screen.width < 1 || Screen.height < 1) return;
-
-            float w = _open ? _rect.width : ClosedWidth;
-            float h = _open ? _rect.height : ClosedHeight;
-
-            float band = GiltFrameTheme.Band + GiltFrameTheme.TitleHeight;
-            float keepX = Mathf.Min(band, w);
-            float keepY = Mathf.Min(band, h);
-
-            // Mathf.Clamp is `if (v < min) v = min; else if (v > max) v = max`, so handing it min > max
-            // makes it alternate between the two on successive calls instead of settling. Draw() calls
-            // this on every OnGUI pass, so that would flip _rect several times a frame and defeat
-            // CommitPositionIfSettled's exact-equality gate - a per-frame .cfg write, the very thing
-            // 1.1.8 set out to remove. Ordering the bounds keeps repeated application idempotent.
-            float minX = keepX - w;
-            _rect.x = Mathf.Clamp(_rect.x, minX, Mathf.Max(minX, Screen.width - keepX));
-            _rect.y = Mathf.Clamp(_rect.y, 0f, Mathf.Max(0f, Screen.height - keepY));
-        }
-
-        // BepInEx's ConfigFile defaults to SaveOnConfigSet, and ConfigEntry.Value fires SettingChanged
-        // on every change, so assigning every frame (the old behaviour, at the tail of HandleResize)
-        // rewrote the whole .cfg to disk once per frame for the length of a drag.
-        private static void CommitPositionIfSettled()
-        {
-            if (Input.GetMouseButton(0)) return;                       // still dragging
-            if (_committedPos.x == _rect.x && _committedPos.y == _rect.y) return;
-
-            _committedPos = new Vector2(_rect.x, _rect.y);
-            ConfigManager.foodBreakdownPanelX.Value = _rect.x;
-            ConfigManager.foodBreakdownPanelY.Value = _rect.y;
-        }
-
-        // ---- window body -------------------------------------------------
-
-        private static void DrawWindow(int id)
-        {
-            if (!_open)
-            {
-                DrawClosedPill();
-                return;
-            }
-
-            float w = _rect.width, h = _rect.height;
-            Rect win = new Rect(0f, 0f, w, h);
-
-            GiltFrameTheme.DrawPanelFill(win);
-            GiltFrameTheme.DrawFrame(win);
-
-            // Title, inset on the right to leave room for the toggle button - GiltFrameTheme's own
-            // DrawWindow() centres the title across the FULL width, which would run it under the
-            // button, so the pieces are drawn individually here instead of via that helper.
-            Rect titleRect = new Rect(GiltFrameTheme.Band + 14f, GiltFrameTheme.Band + 8f,
-                w - GiltFrameTheme.Band * 2f - 14f - ToggleButtonWidth - 10f, GiltFrameTheme.TitleHeight - 20f);
-            GiltFrameTheme.DrawShadowed(titleRect, "THE FEAST LEDGER", GiltFrameTheme.Title);
-            GiltFrameTheme.DrawRule(new Rect(GiltFrameTheme.Band + GiltFrameTheme.Pad,
-                GiltFrameTheme.Band + GiltFrameTheme.TitleHeight - 12f,
-                w - 2f * (GiltFrameTheme.Band + GiltFrameTheme.Pad), 1f));
-
-            if (GUI.Button(new Rect(w - GiltFrameTheme.Band - ToggleButtonWidth - 6f, GiltFrameTheme.Band + 10f,
-                ToggleButtonWidth, GiltFrameTheme.TitleHeight - 20f), "▼", _toggleBtnStyle))
-            {
-                _open = false;
-            }
-
-            // Drag region is the whole title band MINUS the toggle button, so the two never fight
-            // over the same click - dragging moves the window, the button always closes it.
-            GUI.DragWindow(new Rect(0f, 0f, w - GiltFrameTheme.Band - ToggleButtonWidth - 10f,
-                GiltFrameTheme.Band + GiltFrameTheme.TitleHeight));
-
-            Rect body = GiltFrameTheme.Body(win);
-            GUILayout.BeginArea(body);
-            _scroll = GUILayout.BeginScrollView(_scroll);
-
             DrawStomachSection();
             GUILayout.Space(8f);
             DrawMilestoneSection();
             GUILayout.Space(8f);
             DrawFeastLogSection();
             GUILayout.Space(4f);
-
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
         }
 
-        private static void DrawClosedPill()
-        {
-            Rect r = new Rect(0f, 0f, ClosedWidth, ClosedHeight);
-            GUI.Box(r, GUIContent.none, _closedPillStyle);
-            if (GUI.Button(r, "▲ FEAST", _closedPillStyle))
-                _open = true;
-            GUI.DragWindow(r);
-        }
-
-        // Stomach breakdown: one row per distinct food, stacked items collapsed behind a "x N -
-        // empties in ..." header that expands into the per-stack detail on click, instead of always
-        // printing the same food name N times.
+        // Stomach breakdown: one row per distinct food, stacked items collapsed behind a header that expands into the
+        // per-stack detail on click.
         private static void DrawStomachSection()
         {
-            // Header row doubles as the Puke button's home: right-aligned on the first line of the
-            // section it acts on, so it is in view without scrolling and impossible to mistake for
-            // something that touches the milestones or the log below.
+            // The Puke button lives on the heading of the section it acts on.
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Stomach", GiltFrameTheme.Header);
+            GUILayout.Label(FattyText.L("fatty_ledger_stomach"), GiltFrameTheme.Header);
             if (PukeAction.Enabled && HudPatches.GroupCount > 0)
             {
                 GUILayout.FlexibleSpace();
-                // Two clicks, not one: this throws away every slot at once and there is no undo. The
-                // armed label is the whole confirmation UI - no modal, nothing to dismiss.
+                // Two clicks: this throws away every slot at once and there is no undo. Queued (rule 11): emptying the
+                // stomach removes rows below this button in the same pass.
                 bool armed = PukeAction.Armed;
-                if (GUILayout.Button(armed ? "Really? Click again" : "Puke", armed ? _pukeArmedStyle : _pukeBtnStyle))
-                    PukeAction.Click();
+                var content = new GUIContent(FattyText.L(armed ? "fatty_ledger_puke_armed" : "fatty_ledger_puke"),
+                    FattyText.L("fatty_ledger_puke_tip"));
+                if (GUILayout.Button(content, armed ? _pukeArmedStyle : _pukeBtnStyle))
+                    _pending = PukeAction.Click;
             }
             GUILayout.EndHorizontal();
 
             if (HudPatches.GroupCount == 0)
             {
-                GUILayout.Label("An empty stomach is no way to live.", GiltFrameTheme.Note);
+                GUILayout.Label(FattyText.L("fatty_ledger_empty"), GiltFrameTheme.Note);
                 return;
             }
 
@@ -506,7 +349,7 @@ namespace Fatty.Patches
                     PlayerPatches.FoodContribution only = g.Members[0];
                     GUILayout.BeginHorizontal();
                     DrawIcon(icon, iconUv);
-                    GUILayout.Label(FormatMemberLine(name + "  -  ", only), GiltFrameTheme.Value);
+                    GUILayout.Label(FormatMemberLine(name + "  -  ", only, -1, 0f), _wrappingValueStyle);
                     GUILayout.EndHorizontal();
                     continue;
                 }
@@ -514,15 +357,13 @@ namespace Fatty.Patches
                 string key = PlayerPatches.ResolvePrefabName(g.Rep) ?? name;
                 bool expanded = _stomachExpanded.TryGetValue(key, out bool v) && v;
 
-                _sb.Clear();
-                _sb.Append(expanded ? "▼ " : "▶ ").Append(name).Append(" x").Append(g.Count)
-                   .Append("  -  empties in ").Append(FoodBreakdownUI.FormatTime(g.ActiveTime))
-                   .Append(",  ").Append(FoodBreakdownUI.FormatTime(g.TotalTime)).Append(" banked");
+                string header = (expanded ? "▼ " : "▶ ") + FattyText.L("fatty_ledger_group", name, g.Count,
+                    FoodBreakdownUI.FormatTime(g.ActiveTime), FoodBreakdownUI.FormatTime(g.TotalTime));
 
                 GUILayout.BeginHorizontal();
                 DrawIcon(icon, iconUv);
-                if (GUILayout.Button(_sb.ToString(), _foldoutStyle))
-                    _stomachExpanded[key] = !expanded;
+                if (GUILayout.Button(new GUIContent(header, FattyText.L("fatty_ledger_group_tip")), _foldoutStyle))
+                    _pending = () => _stomachExpanded[key] = !expanded;
                 GUILayout.EndHorizontal();
 
                 if (!expanded) continue;
@@ -536,10 +377,8 @@ namespace Fatty.Patches
             }
         }
 
-        // Icons come straight off the eaten item's own Sprite (same source Hud's vanilla food slots
-        // use - see HudPatches.cs `icon.sprite = g.Rep.m_item.GetIcon()`), drawn via texcoord crop
-        // rather than GUIContent's whole-texture image slot because Valheim packs item icons into a
-        // shared atlas - drawing the whole atlas texture into a small box would show the wrong picture.
+        // Icons come straight off the eaten item's own Sprite, drawn by texcoord crop because Valheim packs item icons
+        // into a shared atlas.
         private static bool TryGetIcon(Player.Food food, out Texture2D tex, out Rect uv)
         {
             tex = null;
@@ -549,7 +388,13 @@ namespace Fatty.Patches
             if (sprite == null || sprite.texture == null) return false;
 
             tex = sprite.texture;
-            Rect r = sprite.rect;
+            // textureRect, not rect: Valheim's item icons are packed into a sprite atlas, where sprite.rect is the sprite's
+            // place in its ORIGINAL texture and textureRect its place in the atlas texture that sprite.texture returns. Using
+            // rect drew a sliver of some other part of the atlas (an in-game screenshot, 2026-12-04, showed a corner mark
+            // instead of the food). textureRect throws for a tightly packed sprite; rect is right for an unpacked one.
+            Rect r;
+            try { r = sprite.packed ? sprite.textureRect : sprite.rect; }
+            catch { r = sprite.rect; }
             uv = new Rect(r.x / tex.width, r.y / tex.height, r.width / tex.width, r.height / tex.height);
             return true;
         }
@@ -560,57 +405,53 @@ namespace Fatty.Patches
             if (tex != null) GUI.DrawTextureWithTexCoords(r, tex, uv);
         }
 
-        private static string FormatMemberLine(string prefix, PlayerPatches.FoodContribution c)
-            => FormatMemberLine(prefix, c, -1, 0f);
-
         private static string FormatMemberLine(string prefix, PlayerPatches.FoodContribution c, int stackIndex, float multiplier)
         {
             _sb.Clear();
-            _sb.Append(prefix).Append(FoodBreakdownUI.FormatTime(c.Food.m_time)).Append(" left");
+            _sb.Append(prefix).Append(FattyText.L("fatty_ledger_left", FoodBreakdownUI.FormatTime(c.Food.m_time)));
             if (stackIndex >= 0)
-                _sb.Append("  (stack ").Append(stackIndex + 1).Append(" @ ").Append(Mathf.RoundToInt(multiplier * 100f)).Append("%)");
-            if (c.Hp > 0.01f) _sb.Append("  +").Append(c.Hp.ToString("0.#")).Append(" HP");
-            if (c.Stamina > 0.01f) _sb.Append("  +").Append(c.Stamina.ToString("0.#")).Append(" Sta");
-            if (c.Eitr > 0.01f) _sb.Append("  +").Append(c.Eitr.ToString("0.#")).Append(" Eitr");
+                _sb.Append("  ").Append(FattyText.L("fatty_ledger_stack", stackIndex + 1, Mathf.RoundToInt(multiplier * 100f)));
+            if (c.Hp > 0.01f) _sb.Append("  ").Append(FattyText.L("fatty_ledger_hp", c.Hp.ToString("0.#")));
+            if (c.Stamina > 0.01f) _sb.Append("  ").Append(FattyText.L("fatty_ledger_sta", c.Stamina.ToString("0.#")));
+            if (c.Eitr > 0.01f) _sb.Append("  ").Append(FattyText.L("fatty_ledger_eitr", c.Eitr.ToString("0.#")));
             return _sb.ToString();
         }
 
         private static void DrawMilestoneSection()
         {
-            if (GUILayout.Button((_milestonesOpen ? "▼ " : "▶ ") + "Getting Fat", _foldoutStyle))
-                _milestonesOpen = !_milestonesOpen;
+            var foldout = new GUIContent((_milestonesOpen ? "▼ " : "▶ ") + FattyText.L("fatty_ledger_milestones"),
+                FattyText.L("fatty_ledger_milestones_tip"));
+            if (GUILayout.Button(foldout, _foldoutStyle))
+                _pending = () => _milestonesOpen = !_milestonesOpen;
 
             if (!_milestonesOpen) return;
 
             Player player = Player.m_localPlayer;
             if (player == null)
             {
-                GUILayout.Label("(no player)", GiltFrameTheme.Note);
+                GUILayout.Label(FattyText.L("fatty_ledger_no_player"), GiltFrameTheme.Note);
                 return;
             }
 
             var counts = MilestoneStore.Load(player);
 
-            // Meat/Sweet/Eitr/Fish alternate reward types across their 3 tiers (tier 1 and 3 flat,
-            // tier 2 an alternate perk) - join each earned tier's own award text rather than a single
-            // summed number, since tier 2's reward isn't the same unit as tiers 1/3's.
-            DrawAlternatingMilestoneLine("Meat", counts, "Meat");
-            DrawAlternatingMilestoneLine("Sweet", counts, "Sweet");
-            DrawAlternatingMilestoneLine("Eitr", counts, "Eitr");
-            DrawAlternatingMilestoneLine("Fish", counts, "Fish");
+            // Meat/Sweet/Eitr/Fish alternate reward types across their 3 tiers, so each earned tier's own award is listed.
+            DrawAlternatingMilestoneLine(FoodMilestones.CategoryLabel(FoodMilestones.CategoryMeat), counts, FoodMilestones.CategoryMeat);
+            DrawAlternatingMilestoneLine(FoodMilestones.CategoryLabel(FoodMilestones.CategorySweet), counts, FoodMilestones.CategorySweet);
+            DrawAlternatingMilestoneLine(FoodMilestones.CategoryLabel(FoodMilestones.CategoryEitr), counts, FoodMilestones.CategoryEitr);
+            DrawAlternatingMilestoneLine(FoodMilestones.CategoryLabel(FoodMilestones.CategoryFish), counts, FoodMilestones.CategoryFish);
 
-            // Produce (vegetables + fruit) is the one category that grants the SAME reward type
-            // (regen%) on every tier, so a single cumulative total reads better than joining three
-            // separate fragments.
-            int vegEaten = MilestoneStore.Get(counts, "Produce");
+            // Produce grants the SAME reward type on every tier, so one cumulative total reads better.
+            int vegEaten = MilestoneStore.Get(counts, FoodMilestones.CategoryProduce);
             int vegTiers = FoodMilestones.TiersEarned(vegEaten);
             _sb.Clear();
-            _sb.Append("Produce: ").Append(vegEaten).Append(" eaten");
+            _sb.Append(FattyText.L("fatty_ledger_eaten", FoodMilestones.CategoryLabel(FoodMilestones.CategoryProduce), vegEaten));
             if (vegTiers > 0)
             {
                 float mult = 1f;
                 for (int t = 1; t <= vegTiers; t++) mult *= FoodMilestones.RegenForTier(t);
-                _sb.Append("  -  tier ").Append(vegTiers).Append(", +").Append(((mult - 1f) * 100f).ToString("0.#")).Append("% regen (health/stamina/eitr)");
+                _sb.Append("  -  ").Append(FattyText.L("fatty_ledger_tier", vegTiers)).Append(", ")
+                   .Append(FattyText.L("fatty_ledger_produce_regen", ((mult - 1f) * 100f).ToString("0.#")));
             }
             GUILayout.Label(_sb.ToString(), _wrappingValueStyle);
 
@@ -619,28 +460,18 @@ namespace Fatty.Patches
             int totalEaten = 0;
             foreach (var kv in counts) totalEaten += kv.Value;
 
-            // Unclassified food used to be invisible here while still counting toward Fatness, so
-            // the axis totals never added up to the Fatness line and there was nothing on screen to
-            // explain the gap - which is exactly how "berries aren't being tracked" looked from the
-            // player's side. Shown only when it is non-zero, since a clean setup has none.
+            // Unclassified food counts toward Fatness, so it is shown whenever there is any: otherwise the axis totals
+            // never add up to the Fatness line with nothing on screen to explain the gap.
             int unknownEaten = MilestoneStore.Get(counts, CategoryManager.UnknownCategory);
             if (unknownEaten > 0)
-            {
-                _sb.Clear();
-                _sb.Append("Unclassified: ").Append(unknownEaten)
-                   .Append(" eaten  -  counts toward Fatness only, no category milestone. Set 'Rebuild Food Data' to re-derive, or edit Fatty_FoodData.json.");
-                GUILayout.Label(_sb.ToString(), _wrappingValueStyle);
-            }
+                GUILayout.Label(FattyText.L("fatty_ledger_unclassified", unknownEaten), _wrappingValueStyle);
 
-            DrawAlternatingMilestoneLine("Fatness (all foods)", null, "Fatness", totalEatenOverride: totalEaten,
+            DrawAlternatingMilestoneLine(FattyText.L("fatty_ledger_fatness_all"), null, "Fatness", totalEatenOverride: totalEaten,
                 tiersOverride: FoodMilestones.FatnessTiersEarned(totalEaten), bold: true);
         }
 
-        // Meat/Sweet/Eitr/Fish/Fatness all alternate between a flat reward (tiers 1/3) and a single
-        // alternate perk (tier 2) - see FoodMilestones' header comment. Builds "N eaten - tier T,
-        // <tier1 award>, <tier2 award>, ..." by joining FoodMilestones.DescribeTierAward per earned
-        // tier, so the display always matches whatever that tier actually grants without duplicating
-        // the reward logic here.
+        // "<label>: N eaten  -  tier T, <tier1 award>, <tier2 award>, ..." joined from FoodMilestones.DescribeTierAward, so
+        // the display always matches whatever each tier actually grants.
         private static void DrawAlternatingMilestoneLine(string label, Dictionary<string, int> counts, string category,
             int totalEatenOverride = -1, int tiersOverride = -1, bool bold = false)
         {
@@ -648,10 +479,10 @@ namespace Fatty.Patches
             int tiers = tiersOverride >= 0 ? tiersOverride : FoodMilestones.TiersEarned(eaten);
 
             _sb.Clear();
-            _sb.Append(label).Append(": ").Append(eaten).Append(" eaten");
+            _sb.Append(FattyText.L("fatty_ledger_eaten", label, eaten));
             if (tiers > 0)
             {
-                _sb.Append("  -  tier ").Append(tiers).Append(", ");
+                _sb.Append("  -  ").Append(FattyText.L("fatty_ledger_tier", tiers)).Append(", ");
                 for (int t = 1; t <= tiers; t++)
                 {
                     if (t > 1) _sb.Append(", ");
@@ -663,22 +494,24 @@ namespace Fatty.Patches
 
         private static void DrawFeastLogSection()
         {
-            if (GUILayout.Button((_feastLogOpen ? "▼ " : "▶ ") + "Lifetime Feast Log", _foldoutStyle))
-                _feastLogOpen = !_feastLogOpen;
+            var foldout = new GUIContent((_feastLogOpen ? "▼ " : "▶ ") + FattyText.L("fatty_ledger_log"),
+                FattyText.L("fatty_ledger_log_tip"));
+            if (GUILayout.Button(foldout, _foldoutStyle))
+                _pending = () => _feastLogOpen = !_feastLogOpen;
 
             if (!_feastLogOpen) return;
 
             Player player = Player.m_localPlayer;
             if (player == null)
             {
-                GUILayout.Label("(no player)", GiltFrameTheme.Note);
+                GUILayout.Label(FattyText.L("fatty_ledger_no_player"), GiltFrameTheme.Note);
                 return;
             }
 
             Dictionary<string, int> counts = FoodLifetimeLog.Load(player);
             if (counts.Count == 0)
             {
-                GUILayout.Label("Nothing eaten yet.", GiltFrameTheme.Note);
+                GUILayout.Label(FattyText.L("fatty_ledger_log_none"), GiltFrameTheme.Note);
                 return;
             }
 
@@ -701,8 +534,7 @@ namespace Fatty.Patches
             return prefabName;
         }
 
-        // Built lazily on first open: by then the player has spawned and ObjectDB is fully
-        // populated (including modded food), same guarantee FoodScanner relies on for its own walk.
+        // Built lazily on first open: by then the player has spawned and ObjectDB is fully populated (modded food too).
         private static void EnsureItemCache()
         {
             if (_itemPrefabCache != null && _itemPrefabCache.Count > 0) return;
@@ -718,82 +550,28 @@ namespace Fatty.Patches
             }
         }
 
-        // ---- resize --------------------------------------------------------
-
-        // Drawn and handled OUTSIDE GUI.Window (in screen space, after the window's own Rect has
-        // been read back) so the drag math is plain screen-pixel delta, same as Njord's own
-        // HandleDragging - just applied to size instead of position. This is the capability Njord's
-        // panel explicitly lacks (fixed WIDTH/HEIGHT consts). Inset by Band so the grip sits just
-        // inside the frame's border rather than under the corner flourish.
-        private static void HandleResize()
-        {
-            Rect grip = new Rect(_rect.xMax - GiltFrameTheme.Band - GripSize, _rect.yMax - GiltFrameTheme.Band - GripSize, GripSize, GripSize);
-            GUI.Box(grip, GUIContent.none, _gripStyle);
-
-            Event e = Event.current;
-            if (e == null) return;
-
-            // Same hardware-derived pointer as the pill, and for the same reason - a grip that cannot be
-            // grabbed is the identical failure one corner down.
-            Vector2 mouse = MouseGui();
-
-            if (!_resizing && e.type == EventType.MouseDown && e.button == 0 && grip.Contains(mouse))
-            {
-                _resizing = true;
-                _resizeStartMouse = mouse;
-                _resizeStartSize = new Vector2(_rect.width, _rect.height);
-                e.Use();
-            }
-            else if (_resizing && e.type == EventType.MouseDrag && e.button == 0)
-            {
-                Vector2 delta = mouse - _resizeStartMouse;
-                _rect.width = Mathf.Clamp(_resizeStartSize.x + delta.x, MinWidth, MaxWidth);
-                _rect.height = Mathf.Clamp(_resizeStartSize.y + delta.y, MinHeight, MaxHeight);
-                e.Use();
-            }
-            else if (_resizing && (e.type == EventType.MouseUp || e.rawType == EventType.MouseUp))
-            {
-                _resizing = false;
-                ConfigManager.foodBreakdownPanelWidth.Value = _rect.width;
-                ConfigManager.foodBreakdownPanelHeight.Value = _rect.height;
-                e.Use();
-            }
-        }
-
-        // ---- styles ----------------------------------------------------------
+        // ---- styles ------------------------------------------------------------
 
         private static void EnsureStyles()
         {
-            if (_stylesReady) return;
+            if (_stylesReady && _pillStyle?.normal.background != null) return;
 
-            GiltFrameTheme.EnsureBuilt();
-
-            _windowStyle = new GUIStyle();
-
-            _closedPillStyle = new GUIStyle(GUI.skin.button)
+            _pillStyle = new GUIStyle(GUI.skin.button)
             {
                 fontSize = GiltFrameTheme.Header.fontSize,
                 fontStyle = FontStyle.Bold,
                 font = GiltFrameTheme.Header.font,
                 alignment = TextAnchor.MiddleCenter
             };
-            _closedPillStyle.normal.textColor = GiltFrameTheme.Gold;
-            _closedPillStyle.normal.background = MakeTex(new Color(0.05f, 0.045f, 0.03f, 0.95f));
-            _closedPillStyle.hover.textColor = GiltFrameTheme.GoldBright;
-            _closedPillStyle.hover.background = _closedPillStyle.normal.background;
+            _pillStyle.normal.textColor = GiltFrameTheme.Gold;
+            _pillStyle.normal.background = MakeTex(new Color(0.05f, 0.045f, 0.03f, 0.95f));
+            _pillStyle.hover.textColor = GiltFrameTheme.GoldBright;
+            _pillStyle.hover.background = _pillStyle.normal.background;
+            _pillStyle.active.textColor = GiltFrameTheme.GoldBright;
+            _pillStyle.active.background = _pillStyle.normal.background;
 
-            _toggleBtnStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = GiltFrameTheme.Header.fontSize,
-                fontStyle = FontStyle.Bold,
-                font = GiltFrameTheme.Header.font
-            };
-            _toggleBtnStyle.normal.textColor = GiltFrameTheme.Gold;
-            _toggleBtnStyle.hover.textColor = GiltFrameTheme.GoldBright;
-
-            // Puke: a real button (it is the one destructive control in the panel, so it should look
-            // pressable rather than like a foldout), in a sickly green that turns blood-red once armed.
-            _pukeBtnStyle = new GUIStyle(_toggleBtnStyle)
+            // Puke: a real button (the one destructive control in the window), sickly green, blood-red once armed.
+            _pukeBtnStyle = new GUIStyle(GiltFrameTheme.Button)
             {
                 fontSize = Mathf.Max(6, GiltFrameTheme.Value.fontSize),
                 padding = new RectOffset(10, 10, 3, 3)
@@ -804,11 +582,12 @@ namespace Fatty.Patches
             _pukeArmedStyle.normal.textColor = new Color(0.95f, 0.35f, 0.30f);
             _pukeArmedStyle.hover.textColor = new Color(1f, 0.5f, 0.42f);
 
-            // A clickable row that reads like plain text, not a button - no background in any state.
+            // A clickable row that reads like plain text, not a button. Wraps: a long food name in German must not clip.
             _foldoutStyle = new GUIStyle(GiltFrameTheme.Header)
             {
                 alignment = TextAnchor.MiddleLeft,
-                padding = new RectOffset(2, 2, 2, 2)
+                padding = new RectOffset(2, 2, 2, 2),
+                wordWrap = true
             };
             _foldoutStyle.normal.background = null;
             _foldoutStyle.hover.textColor = GiltFrameTheme.GoldBright;
@@ -816,43 +595,20 @@ namespace Fatty.Patches
             _foldoutStyle.active.textColor = GiltFrameTheme.GoldBright;
             _foldoutStyle.active.background = null;
 
-            // Per-stack stomach rows. Value's bright parchment, NOT Key's muted grey: the indent and
-            // the "1. 2. 3." numbering already say these are sub-detail, so dimming them on top of
-            // that just made the expanded breakdown - the densest, most useful text in the panel -
-            // the hardest thing on it to read. Same call as the Feast Log below, which was moved off
-            // Key for exactly this reason in 1.1.5; leaving these behind is what left the two
-            // sections mismatched. Still a size down, which is enough of a hierarchy cue on its own.
-            _smallLabelStyle = new GUIStyle(GiltFrameTheme.Value) { fontSize = Mathf.Max(6, GiltFrameTheme.Value.fontSize - 1) };
-
-            // Feast Log rows are a top-level list in their own right, not subordinate detail, so they
-            // take Value's bright parchment to match the Getting Fat lines above. Still a size down
-            // from the milestone text - this list runs long.
+            // Per-stack rows and Feast Log rows: Value's bright parchment, a size down (CLAUDE.md, 1.1.5).
+            _smallLabelStyle = new GUIStyle(GiltFrameTheme.Value) { fontSize = Mathf.Max(6, GiltFrameTheme.Value.fontSize - 1), wordWrap = true };
             _feastLogStyle = new GUIStyle(GiltFrameTheme.Value) { fontSize = Mathf.Max(6, GiltFrameTheme.Value.fontSize - 1) };
 
-            _gripStyle = new GUIStyle(GUI.skin.box) { border = new RectOffset(0, 0, 0, 0) };
-            _gripStyle.normal.background = MakeTex(GiltFrameTheme.Gold);
-
-            // Every GiltFrameTheme text style is wordWrap=false/clipping=Clip (CalcSize measures the
-            // string as one unwrapped line). Milestone lines join per-tier award text and DO run past
-            // the panel width at tier 3 for Meat/Sweet/Eitr/Fish - a wrapping variant is needed here
-            // or they just clip instead of wrapping. Safe inside GUILayout: it re-measures each style's
-            // CalcHeight for the actual layout width every frame, so wrapped rows grow correctly.
+            // GiltFrameTheme's text styles are wordWrap=false/clipping=Clip; milestone lines and translations run long.
             _wrappingValueStyle = new GUIStyle(GiltFrameTheme.Value) { wordWrap = true };
             _wrappingHeaderStyle = new GUIStyle(GiltFrameTheme.Header) { wordWrap = true };
 
-            // Claimed at the END, not up front. Set first, anything throwing partway through left
-            // every later frame running on half-null GUIStyles with no way to retry - and the very
-            // next call hands a null style to GUI.Window, which takes the whole panel down for the
-            // session. Retrying is the cheaper failure: Plugin.OnGUI already logs whatever threw.
+            // Claimed at the END: set first, anything throwing partway left permanently-null styles (1.1.10).
             _stylesReady = true;
         }
 
-        // HideAndDontSave for the same reason GiltFrameTheme flags its own textures (see that file's
-        // header): without it Unity collects these on the next scene load, and since _stylesReady
-        // latches true they are never rebuilt - so after one world reload the closed pill's
-        // background and the resize grip were being drawn from destroyed textures for the rest of
-        // the session. The pill is the only way back into a closed panel, so it is the last thing
-        // that should quietly stop rendering.
+        // HideAndDontSave: without it Unity collects these on the next scene load and the pill draws from a destroyed
+        // texture for the rest of the session (1.1.10). The pill is the way into the Ledger, so it must not vanish.
         private static Texture2D MakeTex(Color c)
         {
             var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
