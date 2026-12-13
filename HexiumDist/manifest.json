@@ -1,7 +1,7 @@
 {
   "name": "Fatty",
-  "version_number": "1.4.0",
-  "website_url": "https://www.rossgilsonlabs.dev",
+  "version_number": "1.4.1",
+  "website_url": "https://wubarrk.rossgilsonlabs.dev",
   "description": "Overhaul Valheim's food system: no more stat decay, a bigger food bar (4 food + 1 drink slot, admin-adjustable), stack the same food for extra stats, and diet-based synergy buffs with custom icons. Works with any food mod, including Valheim Cuisine.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",

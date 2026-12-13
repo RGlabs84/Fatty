@@ -1,0 +1,108 @@
+FattyAutoTest: 96 pass, 0 fail, 0 warn, 0 skip (phase end, 270 s)
+
+PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+PASS  A  the version under test is the one packed: loaded 1.4.1, csproj 1.4.1
+PASS  A  log during phase A: no error or exception lines
+PASS  W  spawn: player in the world after 28 s
+PASS  W  log during phase W: no error or exception lines
+PASS  F  F: three eats, three stomach entries: CookedMeat eaten, CookedMeat eaten, Raspberry eaten; m_foods 3
+PASS  F  F: the two Cooked Meat stack into one slot, the Raspberry takes another: HUD groups 2 (want 2)
+PASS  F  F: meat + produce switches on Balanced Diet: SE_Fatty_BalancedDiet active
+PASS  F  F: all 19 Fatty status effects show an embedded, see-through 128 px icon: 19 of 19 (want 19)
+PASS  F  log during phase F: no error or exception lines
+PASS  U  U: Open() opens the Ledger: open
+PASS  U  U: opens centred when no spot is saved: (649,190 622x700) on a 1920x1080 screen
+PASS  U  U: the window is on the screen and no taller than it: (649,190 622x700)
+PASS  U  U: while open the cursor is free and the player takes no input: Player.TakeInput False (before True), cursor None visible True
+PASS  U  U: the camera-wheel patch is bound (rule 8a): postfix owners: wubarrk.fatty
+PASS  U  U: the game reads the wheel as 0 while open: GetMouseScrollWheel 0
+PASS  U  U: a moved window remembers its spot: config X 123, Y 10 (want 123, 10)
+PASS  U  U: a resize is written once, on release: config 500x400 (want 500x400), resizing False
+PASS  U  U: it opens where and as big as it was left: (123,10 500x400)
+PASS  U  U: a spot saved off the screen is pulled back on: saved 99999, 99999 -> (1420,680 500x400)
+PASS  U  U: a saved size bigger than the screen opens inside it: saved 900x1200 -> (510,0 900x1080) on 1920x1080
+PASS  U  U: the inventory opening closes it: closed
+PASS  U  U: opening it over the inventory closes the inventory and stays open: Ledger open True, inventory visible False
+PASS  U  U: Esc closes the Ledger, not the pause menu as well (rule 8b): Menu.Show while open refused True, on the Esc frame refused True, a frame later shows True (Menu.IsActive)
+INFO  U  U: the Esc KEY itself: not pressed by the driver: Tick's ZInput.GetKeyDown(Escape) branch is what sets ClosedByEscFrame; the frame guard and Close are what is checked above
+PASS  U  U: a Close click closes the window: closed
+PASS  U  U: a queued change runs on the next Layout pass (rule 11): Feast Log open True -> False, queue empty True
+PASS  U  U: F8's Toggle closes and opens it: closed True, reopened True
+PASS  U  U: after closing, the player takes input again: Ledger open False, Player.TakeInput True (before: True)
+INFO  U  U: player death closes it (rule 12): not driven (god mode); Tick closes on Player.IsDead()
+PASS  U  U: a real click on the FEAST pill opens the Ledger, closes the inventory and moves the pill 0 px (1.4.1): window in front True; cursor on the pill before the press True, at (1015.00, 286.00) after, for pill centre (1015.00, 285.00); Ledger open True, inventory shut True; pill (960,270 110x30) -> (960,270 110x30), config Feast Pill 960,270 -> 960,270; pressed after False; log: Fatty pill [hover ENTER]: imgui=(1015.00, 286.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [press]: imgui=(55.00, 16.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=True cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [release (poll) -> open]: imgui=(1015.00, 286.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [outer mouseUp/mouseUp btn=0]: imgui=(1015.00, 286.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False
+PASS  U  U: a second click on the pill after the Ledger closed opens it again (1.4.1): Ledger open True, pressed after False; log: Fatty pill [hover ENTER]: imgui=(1015.00, 286.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [press]: imgui=(55.00, 16.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=True cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [release (poll) -> open]: imgui=(1015.00, 286.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [outer mouseUp/mouseUp btn=0]: imgui=(1015.00, 286.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False
+PASS  U  U: dragging the pill 40 px with the real cursor moves it 40 and does not open the Ledger (1.4.1): window in front True; pill (960,270 110x30) -> (1000,270 110x30) (moved 40, 0; want 40, 0 within 1), Ledger open False, config Feast Pill 1000,270, pressed after False; log: Fatty pill [hover ENTER]: imgui=(1015.00, 286.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [press]: imgui=(55.00, 16.00) input=(1015.00, 794.00) flipped=(1015.00, 286.00) screen=1920x1080 pill=(x:960.00, y:270.00, width:110.00, height:30.00) inside=True pressed=True cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [release (poll) -> drag ends]: imgui=(1055.00, 286.00) input=(1055.00, 794.00) flipped=(1055.00, 286.00) screen=1920x1080 pill=(x:1000.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [outer mouseUp/mouseUp btn=0]: imgui=(1055.00, 286.00) input=(1055.00, 794.00) flipped=(1055.00, 286.00) screen=1920x1080 pill=(x:1000.00, y:270.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False
+PASS  U  U: a press on the pill released far away opens nothing and leaves nothing pressed (1.4.1): Ledger open False, pressed after False, pill (1000,270 110x30) -> (700,570 110x30); log: Fatty pill [press]: imgui=(55.00, 16.00) input=(1055.00, 794.00) flipped=(1055.00, 286.00) screen=1920x1080 pill=(x:1000.00, y:270.00, width:110.00, height:30.00) inside=True pressed=True cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [release (poll) -> drag ends]: imgui=(755.00, 586.00) input=(755.00, 494.00) flipped=(755.00, 586.00) screen=1920x1080 pill=(x:700.00, y:570.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False || Fatty pill [outer mouseUp/mouseUp btn=0]: imgui=(755.00, 586.00) input=(755.00, 494.00) flipped=(755.00, 586.00) screen=1920x1080 pill=(x:700.00, y:570.00, width:110.00, height:30.00) inside=True pressed=False cursorVisible=True lockState=None hotControl=0 open=False
+PASS  U  U: the real F8 key opens the Ledger and closes it again: after one F8: open True; after a second: closed True
+PASS  U  log during phase U: no error or exception lines
+INFO  C  C: foods by Fatty category in this ObjectDB: meat 29, produce 19, sweet 10, fish 4, drinks 23
+PASS  C  C D6.1: every food in the game is scanned and given a category: 97 of 97 filed (19 as Unknown); scan complete True
+PASS  C  C D6.2: a hand edit in Fatty_FoodData.json is kept: seeded Blueberries as Fish; Fatty files it as Fish
+PASS  C  C D1.6: food lasts Food Duration Multiplier times as long: Cooked Meat burn 1200 s x 2 = 2400 s; timer reads 2399 s
+PASS  C  C D1.1: with No Food Decay on a food gives every point until its timer ends; off restores the fade: max health fresh 55.0, at 5% time left 55.0 (decay off: 37.1)
+PASS  C  C D1.5: only the newest copy in a stack counts down: two Cooked Meat, timers 2399/2399 -> 2399/2396 after 4 s: 1 counting, 1 frozen
+PASS  C  C D3.2: 3 Sweets + 1 Drink switches on Sugar Rush: BloodPudding(Sweet) eaten, Eyescream(Sweet) eaten, Honey(Sweet) eaten, BarleyWine(Produce) eaten; effect on True
+PASS  C  C D3.3: 2 Fish + 1 Produce switches on Fisherman's Friend: FishAndBread(Fish) eaten, FishCooked(Fish) eaten, Blueberries(Produce) eaten; effect on True
+PASS  C  C D3.4: 3 Meat + 1 Drink switches on Lumberjack's Feast: BoarJerky(Meat) eaten, CookedAsksvinMeat(Meat) eaten, CookedBjornMeat(Meat) eaten, BarleyWine(Produce) eaten; effect on True
+PASS  C  C D3.5: a synergy's icon counts down to when the diet stops qualifying: Balanced Diet shows 1198 s left; the food that ends it has 1198 s
+PASS  C  C D3.6: one activation lasts at most Max Effect Duration and returns only after its recipe lapses: ceiling 3 s: ended True, stayed off while still qualifying True, back after the recipe lapsed and was met again True
+PASS  C  C D4.1: every mead grants the draught its kind picks: 22 of 22 drinks granted a draught: BarleyWine (Produce) -> RevelersDraught; MeadBugRepellent (Meat) -> WarriorsDraught; MeadBzerker (Meat) -> WarriorsDraught; MeadEitrLingering (Eitr) -> ArcaneDraught; MeadEitrMinor (Eitr) -> ArcaneDraught; MeadFrostResist (Meat) -> WarriorsDraught; MeadHasty (Sweet) -> RevelersDraught; MeadHealthLingering (Meat) -> WarriorsDraught; MeadHealthMajor (Meat) -> WarriorsDraught; MeadHealthMedium (Meat) -> WarriorsDraught; MeadHealthMinor (Meat) -> WarriorsDraught; MeadLightfoot (Sweet) -> RevelersDraught; MeadPoisonResist (Meat) -> WarriorsDraught; MeadStaminaLingering (Sweet) -> RevelersDraught; MeadStaminaMedium (Sweet) -> RevelersDraught; MeadStaminaMinor (Sweet) -> RevelersDraught; MeadStrength (Meat) -> WarriorsDraught; MeadSwimmer (Fish) -> SeafarersDraught; MeadTamer (Meat) -> WarriorsDraught; MeadTrollPheromones (Meat) -> WarriorsDraught; ShocklateSmoothie (Meat) -> WarriorsDraught; SparklingShroomshake (Eitr) -> ArcaneDraught
+PASS  C  C D1.9: with the drink slot busy a mead still works as in vanilla, without a second draught: BarleyWine in the slot (1 drink); MeadBugRepellent drunk True, its own effect on True; drinks in the stomach after 1
+PASS  C  C D1.3: food never takes the drink slot; with Drink Slots 0 drinks share the food slots: slots 4+1: a 5th food refused True, the drink still fits True [BoarJerky(3595), CookedAsksvinMeat(2396), Blueberries(1197), Bread(2998), BarleyWine(1199)]; slots 4+0: 3 foods + a drink True, then a 4th food refused True [BoarJerky(3596), CookedAsksvinMeat(2397), Blueberries(1198), BarleyWine(1199)]
+PASS  C  C D4.2: a drink slot full of Tasty Mead makes you Drunk: 4 of 4 Tasty Mead drunk; Drunk True
+PASS  C  C D4.3: while Drunk the camera takes Fatty's motion blur, and the player's own setting comes back after: blur override while Drunk True; after sobering False (the look itself is the owner's, on the shots page)
+PASS  C  C D2.9: Puke arms on the first click, empties every slot on the second, and disarms when left: first click: armed True (3 in the stomach); left 3.5 s: disarmed True; two clicks: emptied True
+PASS  C  C D2.10: Puke keeps the mead's vanilla effect (its cooldown) and refunds no lifetime count: BarleyWine's own effect still on True; lifetime total 60 -> 60
+PASS  C  C D5.1: eating a category's tier count gives its permanent bonus (Meat: carry weight): Meat eaten 27 -> 29 (tier 1 at 29); carry weight 300 -> 310
+PASS  C  C D5.2: Fatness counts every food and raises base max health: eaten in total 60 -> 62 (Fatness tier 1 at 62); base health 25 -> 30
+PASS  C  C D5.4: Enable Milestones off removes the bonuses and keeps the tally: carry weight 310 -> 300 (base 300); Meat still counted 29 -> 30
+PASS  C  C D1.7: with Scale Regen With Pool on, stamina refills at least as fast as with it off: max stamina 237; refilled in 3 s: on 46.3, off 34.2
+PASS  C  log during phase C: no error or exception lines
+PASS  L  9L: expected words read: 10 of 10 language files from %USERPROFILE%\WubarrkCODING\ValheimMods\Fatty\Translations
+PASS  L  9L: all ten languages loaded, every key: English 92, Chinese 92, French 92, German 92, Japanese 92, Korean 92, Polish 92, Portuguese_Brazilian 92, Russian 92, Spanish 92, Swedish 1 (of 92)
+PASS  L  9L: a player's override folder adds a language: Swedish: 1 key(s), want 1 (the unknown key in the same file is ignored)
+PASS  L  9L: a broken translation file is skipped with a warning, never an error: warning logged
+PASS  L  9L: the log names the languages: Localization: 11 languages (English 92, Chinese 92, French 92, German 92, Japanese 92, Korean 92, Polish 92, Portuguese_Brazilian 92, Russian 92, Spanish 92, Swedish 1) of 92 tokens.
+PASS  L  9L: a status effect's name is a token: $fatty_se_balanced
+PASS  L  9L English: every word as the file says: 92 of 92 tokens (FattyText.Language English)
+PASS  L  9L English: messages with $1 filled in: 'You puke up all 3 of them.'; '+10 carry weight'
+PASS  L  9L English: a buff's name as the HUD draws it: 'Balanced Diet'
+PASS  L  9L German: every word as the file says: 92 of 92 tokens (FattyText.Language German)
+PASS  L  9L German: messages with $1 filled in: 'Du kotzt alle 3 wieder aus.'; '+10 Traglast'
+PASS  L  9L German: a buff's name as the HUD draws it: 'Ausgewogene Kost'
+INFO  L  9L German: window font: AveriaSerifLibre-Italic (dynamic True): every glyph reported
+PASS  L  9L French: every word as the file says: 92 of 92 tokens (FattyText.Language French)
+PASS  L  9L French: messages with $1 filled in: 'Tu vomis les 3 d'un seul trait.'; '+10 de capacité de charge'
+PASS  L  9L French: a buff's name as the HUD draws it: 'Repas équilibré'
+PASS  L  9L Spanish: every word as the file says: 92 of 92 tokens (FattyText.Language Spanish)
+PASS  L  9L Spanish: messages with $1 filled in: 'Vomitas los 3 de golpe.'; '+10 de capacidad de carga'
+PASS  L  9L Spanish: a buff's name as the HUD draws it: 'Dieta equilibrada'
+PASS  L  9L Portuguese_Brazilian: every word as the file says: 92 of 92 tokens (FattyText.Language Portuguese_Brazilian)
+PASS  L  9L Portuguese_Brazilian: messages with $1 filled in: 'Você vomita todos os 3.'; '+10 de peso de carga'
+PASS  L  9L Portuguese_Brazilian: a buff's name as the HUD draws it: 'Dieta Balanceada'
+PASS  L  9L Russian: every word as the file says: 92 of 92 tokens (FattyText.Language Russian)
+PASS  L  9L Russian: messages with $1 filled in: 'Вас вырвало всем съеденным: 3'; '+10 к грузоподъёмности'
+PASS  L  9L Russian: a buff's name as the HUD draws it: 'Сбалансированное питание'
+INFO  L  9L Russian: window font: AveriaSerifLibre-Italic (dynamic True): every glyph reported
+PASS  L  9L Polish: every word as the file says: 92 of 92 tokens (FattyText.Language Polish)
+PASS  L  9L Polish: messages with $1 filled in: 'Zwracasz wszystko naraz: 3'; '+10 do udźwigu'
+PASS  L  9L Polish: a buff's name as the HUD draws it: 'Zbilansowana dieta'
+INFO  L  9L Polish: window font: AveriaSerifLibre-Italic (dynamic True): every glyph reported
+PASS  L  9L Chinese: every word as the file says: 92 of 92 tokens (FattyText.Language Chinese)
+PASS  L  9L Chinese: messages with $1 filled in: '你把它们全部 3 份都吐了出来。'; '+10 负重'
+PASS  L  9L Chinese: a buff's name as the HUD draws it: '均衡饮食'
+INFO  L  9L Chinese: window font: AveriaSerifLibre-Italic (dynamic True): every glyph reported
+PASS  L  9L Korean: every word as the file says: 92 of 92 tokens (FattyText.Language Korean)
+PASS  L  9L Korean: messages with $1 filled in: '3개를 전부 토해냈습니다.'; '소지 무게 +10'
+PASS  L  9L Korean: a buff's name as the HUD draws it: '균형 잡힌 식단'
+INFO  L  9L Korean: window font: AveriaSerifLibre-Italic (dynamic True): every glyph reported
+PASS  L  9L Japanese: every word as the file says: 92 of 92 tokens (FattyText.Language Japanese)
+PASS  L  9L Japanese: messages with $1 filled in: '3個ぜんぶ吐き出した。'; '積載量 +10'
+PASS  L  9L Japanese: a buff's name as the HUD draws it: 'バランス食'
+INFO  L  9L Japanese: window font: AveriaSerifLibre-Italic (dynamic True): every glyph reported
+PASS  L  9L: a missing key falls back to English: Swedish 'Stomach' 'Magen' (from the override), 'Close' 'Close' (English)
+PASS  L  9L: language put back: English, Close 'Close'
+PASS  L  log during phase L: no error or exception lines
+PASS  end  log over the whole run: no error or exception lines
+VERDICT: PASS

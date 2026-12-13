@@ -1,0 +1,42 @@
+﻿date 2026-12-13 15:14:24; Fatty 1.4.1 sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542 (%USERPROFILE%\WubarrkCODING\ValheimMods\Fatty\HexiumDist\plugins\Fatty.dll); port 2660
+smoke: server pid 29596, port 2660, waiting up to 300s
+smoke: server up after ~35 s; letting zones settle 30 s
+smoke: the server is stopped; Valheim processes from %USERPROFILE%\valheim-testbed\autotest-fatty-smoke\server-game still alive: 0
+==== Fatty lines (BepInEx log, first 15)
+[Warning:     Fatty] Translation override %USERPROFILE%\valheim-testbed\autotest-fatty-smoke\server-20261213-151423\profile\BepInEx\config\Fatty\Translations\French\broken.json skipped: a string never ends
+[Warning:     Fatty] %USERPROFILE%\valheim-testbed\autotest-fatty-smoke\server-20261213-151423\profile\BepInEx\config\Fatty\Translations\Swedish\test.json: 1 unknown key(s) ignored.
+[Info   :     Fatty] Translation override loaded: Swedish/test.json
+[Info   :     Fatty] Localization: 11 languages (English 92, Chinese 92, French 92, German 92, Japanese 92, Korean 92, Polish 92, Portuguese_Brazilian 92, Russian 92, Spanish 92, Swedish 1) of 92 tokens.
+[Info   :     Fatty] Fatty v1.4.1 loaded successfully! Time to get fat.
+[Info   :     Fatty] Scanning ObjectDB for custom food items...
+[Info   :     Fatty] Fatty: ObjectDB not populated yet; deferring food scan until player spawn.
+[Info   :     Fatty] Fatty: expanded food HUD 3 -> 14 slots (icons grouped).
+[Info   :     Fatty] Fatty: food HUD ready with 14 slot(s); custom steady draw active.
+==== 14 error / exception line(s), 0 naming Fatty
+  2x [Error  : Unity Log] AsyncResourceUpload failed.
+  2x [Error  : Unity Log] This custom render path shader needs to have at least 1 passes.
+  1x [Error  : Unity Log] Could not find material Hidden/VideoDecode. Make sure the Video shaders are included in your build, in the Built-in Shader Settings section of the Graphics Settings.
+  1x [Error  : Unity Log] Could not find video decode shader pass YCbCr_To_RGB1 in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass YCbCrA_To_RGBAFull in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass YCbCrA_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_RGBA_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_RGBASplit_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_NV12_To_RGB1 in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_NV12_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find material Hidden/VideoComposite. Make sure the Video shaders are included in your build, in the Built-in Shader Settings section of the Graphics Settings.
+  1x [Error  : Unity Log] Could not find video decode shader pass Default in shader <not found>
+PASS  Fatty 1.4.1 loaded on a dedicated server (BepInEx 'Loading' line, and Fatty's own 'loaded successfully' line: True)
+PASS  no 'Feature Lost' line (a Harmony patch or the feast-export RPC registration failing): 0
+PASS  9L: 11 languages (10 built in + the Swedish override) of 92 tokens: [Info   :     Fatty] Localization: 11 languages (English 92, Chinese 92, French 92, German 92, Japanese 92, Korean 92, Polish 92, Portuguese_Brazilian 92, Russian 92, Spanish 92, Swedish 1) of 92 tokens.
+PASS  9L: Swedish override loaded
+PASS  9L: its unknown key ignored with a warning
+PASS  9L: broken French file skipped with a warning
+PASS  9L: TEMPLATE-English.json written beside the overrides
+PASS  D7.2: feast export off by default: no BarrkBOT_feasts.json, no feasts folder, no 'feast export ON' line (0)
+PASS  0 error / exception lines naming Fatty (0; 14 other)
+PASS  registry HKCU\Software\IronGate exactly as before (the run wrote unity.player_session_count_h922449978, unity.player_sessionid_h1351336811, unity_connect.mega_session_id_h1802243016, unity_connect.session_id_h4145606137; put back)
+PASS  no Valheim process from this rig's own game folder is left running when the smoke ends (0 left)
+PASS  registry: no player setting written (only Unity session bookkeeping)
+==== VERDICT: PASS  (0 failed of 12 checks; ready=True; DLL sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542)
+     note: no client joined (ServerSync handshake and the feast-export pull are not shown here); the shutdown save is not checked
+all output: %USERPROFILE%\valheim-testbed\autotest-fatty-smoke\server-20261213-151423

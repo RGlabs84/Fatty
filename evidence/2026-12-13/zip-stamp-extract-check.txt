@@ -1,0 +1,4 @@
+# 2026-12-13 13:40:55 zip entry stamp: the 1.4.0 zip (1980 stamp) and the 1.4.1 zip sha256 b8806f995a0f85bfe9614e26d9cebbb71632b861f490aeaaf29137e3da01f8e6 extracted by Windows' own extractors
+PASS  explorer  1.4.0 DLL 1980-01-01 00:00:00  1.4.1 DLL 2026-12-13 13:40:34  (1.4.1 later)
+PASS  expand    1.4.0 DLL 1980-01-01 00:00:00  1.4.1 DLL 2026-12-13 13:40:34  (1.4.1 later)
+PASS  tar       1.4.0 DLL 1980-01-01 00:00:00  1.4.1 DLL 2026-12-13 13:40:34  (1.4.1 later)

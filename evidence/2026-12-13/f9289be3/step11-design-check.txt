@@ -1,0 +1,2 @@
+design-check: 53 claims - 50 pass, 0 broken, 0 missing, 3 not assessed
+  evidence sources: results read from 6 files, smoke read, verdicts read (8 shots, 6 approved)

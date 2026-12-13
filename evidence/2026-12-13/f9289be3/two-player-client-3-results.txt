@@ -1,0 +1,9 @@
+FattyAutoTest: 7 pass, 0 fail, 0 warn, 0 skip (phase end, 41 s)
+
+PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+PASS  A  log during phase A: no error or exception lines
+PASS  J  join: the ServerSync version handshake accepts this client: in 127.0.0.1:2640's world after 19 s as Fattytester (624246503), Fatty 1.4.1
+PASS  J  log during phase J: no error or exception lines
+PASS  V  D9.4: on a vanilla server everything a player eats still works: CookedMeat eaten, CookedMeat eaten, Raspberry eaten; two slots True, Balanced Diet True, the Ledger opens True; Food Slots is the local 4 (no server to replace it)
+PASS  V  log during phase V: no error or exception lines
+PASS  end  log over the whole run: no error or exception lines

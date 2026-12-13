@@ -59,7 +59,9 @@ namespace Fatty.Patches
         private static bool _pillInit;
         private static bool _pillPositionDirty;
         private static bool _pillPressed;
+        private static bool _pillDragging;
         private static Vector2 _pillPressPos;
+        private static Vector2 _pillRectAtPress;
         private static bool _pillHovering;
 
         // ---- body state ----
@@ -202,21 +204,37 @@ namespace Fatty.Patches
                 _pillRect.x = ConfigManager.feastPillX.Value;
                 _pillRect.y = ConfigManager.feastPillY.Value;
             }
+
+            // 1.4.1: the pill is ONE press -> drag -> release state machine, driven where the events really arrive. The
+            // 1.4.0 pill used GUI.DragWindow over the whole pill and decided "click" in an OnGUI handler outside the window:
+            // IMGUI hands a mouse event over a GUI.Window to that window, so the outer handler saw neither the press nor the
+            // release (in-game run 2026-12-13: "pressed=True" stuck, never opened), and DragWindow's own delta disagreed with
+            // the hardware-cursor mousePosition the window uses (a click crept the pill 2 px; a 40 px drag moved 36).
+            //   press:   only the pill window's own MouseDown (DrawPillWindow), so a press another window took never starts it;
+            //   drag:    once the hardware cursor is past ClickSlop from the press, the pill follows it; inside the slop it
+            //            does not move at all;
+            //   release: the window's MouseUp, OR this per-frame poll (a release outside the pill, or over another window,
+            //            never reaches the callback), whichever comes first. A press that never dragged opens the Ledger.
+            //            _pillPressed is always cleared.
+            if (_pillPressed && !Input.GetMouseButton(0)) PillRelease("poll");
+            if (_pillPressed)
+            {
+                Vector2 delta = FattyWindow.MouseScreen() - _pillPressPos;
+                if (!_pillDragging && delta.sqrMagnitude > ClickSlop * ClickSlop) _pillDragging = true;
+                if (_pillDragging)
+                {
+                    _pillRect.position = _pillRectAtPress + delta;
+                    _pillPositionDirty = true;
+                }
+            }
             ClampPill();
 
-            // Tracked BEFORE GUI.Window, from the hardware cursor: GUI.Button inside the callback highlighted on hover but
-            // never fired in loaded profiles (1.1.10). The event is not consumed, so DragWindow still drags the pill; a
-            // press that barely moved before release is a click.
-            HandlePillClick(_pillRect);
+            LogPillEvents(_pillRect);
 
-            Rect before = _pillRect;
-            _pillRect = GUI.Window(PillWindowId, _pillRect, DrawPillWindow, GUIContent.none, GUIStyle.none);
-            if (_pillRect.x != before.x || _pillRect.y != before.y)
-            {
-                ClampPill();
-                _pillPositionDirty = true;
-            }
-            if (_pillPositionDirty && !Input.GetMouseButton(0))
+            // The GUI.Window stays: it is what keeps a click on the pill from reaching the game underneath. No DragWindow.
+            GUI.Window(PillWindowId, _pillRect, DrawPillWindow, GUIContent.none, GUIStyle.none);
+
+            if (_pillPositionDirty && !_pillPressed && !Input.GetMouseButton(0))
             {
                 _pillPositionDirty = false;
                 float nx = Mathf.Round(_pillRect.x), ny = Mathf.Round(_pillRect.y);
@@ -236,12 +254,42 @@ namespace Fatty.Patches
             {
                 Rect r = new Rect(0f, 0f, PillWidth, PillHeight);
                 GUI.Box(r, "▲ " + FattyText.L("fatty_ledger_pill"), _pillStyle);
-                GUI.DragWindow(r);
+                if (ev == null || ev.button != 0) return;
+                if (ev.type == EventType.MouseDown && !_pillPressed && r.Contains(ev.mousePosition) && Cursor.visible)
+                {
+                    _pillPressed = true;
+                    _pillDragging = false;
+                    _pillPressPos = FattyWindow.MouseScreen();
+                    _pillRectAtPress = _pillRect.position;
+                    if (ConfigManager.debugMode.Value) LogPill("press", ev, _pillRect, true);
+                    ev.Use();
+                }
+                else if ((ev.type == EventType.MouseUp || ev.rawType == EventType.MouseUp) && _pillPressed)
+                {
+                    PillRelease("window");
+                    if (ev.type == EventType.MouseUp) ev.Use();
+                }
             }
             finally
             {
                 GUI.matrix = prevMatrix;
                 if (ev != null) ev.mousePosition = prevMouse;
+            }
+        }
+
+        // The one way out of a press. A press that never dragged is a click: the Ledger opens on the next Layout pass (rule
+        // 11; Open adds and removes whole windows). A drag leaves the new spot dirty for DrawPill's commit-on-release.
+        private static void PillRelease(string by)
+        {
+            bool click = !_pillDragging;
+            _pillPressed = false;
+            _pillDragging = false;
+            if (ConfigManager.debugMode.Value && Event.current != null) LogPill($"release ({by}) -> {(click ? "open" : "drag ends")}", Event.current, _pillRect, true);
+            if (click)
+            {
+                _pillRect.position = _pillRectAtPress;   // a click never moves the pill
+                Action prev = _pending;
+                _pending = prev == null ? (Action)Open : prev + Open;
             }
         }
 
@@ -255,37 +303,22 @@ namespace Fatty.Patches
             _pillRect.y = Mathf.Clamp(_pillRect.y, 0f, Mathf.Max(0f, Screen.height - PillHeight));
         }
 
-        private static void HandlePillClick(Rect pill)
+        // Debug Mode only, and changes nothing: the outer handler's view of the pointer and the mouse events. Its 1.4.0 press
+        // and release branches are gone (they could never fire: the events go to the pill's window), so it cannot act twice.
+        private static void LogPillEvents(Rect pill)
         {
+            if (!ConfigManager.debugMode.Value) return;
             Event e = Event.current;
             if (e == null) return;
-
-            Vector2 mouse = FattyWindow.MouseScreen();
-            bool inside = pill.Contains(mouse);
-
-            if (e.type == EventType.MouseDown && e.button == 0 && inside && Cursor.visible)
+            bool inside = pill.Contains(FattyWindow.MouseScreen());
+            if (inside != _pillHovering)
             {
-                _pillPressed = true;
-                _pillPressPos = mouse;
+                _pillHovering = inside;
+                LogPill(inside ? "hover ENTER" : "hover EXIT", e, pill, inside);
             }
-            else if (_pillPressed && (e.type == EventType.MouseUp || e.rawType == EventType.MouseUp))
-            {
-                _pillPressed = false;
-                if (inside && (mouse - _pillPressPos).sqrMagnitude <= ClickSlop * ClickSlop)
-                    Open();
-            }
-
-            if (ConfigManager.debugMode.Value)
-            {
-                if (inside != _pillHovering)
-                {
-                    _pillHovering = inside;
-                    LogPill(inside ? "hover ENTER" : "hover EXIT", e, pill, inside);
-                }
-                if (e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
-                    e.rawType == EventType.MouseDown || e.rawType == EventType.MouseUp)
-                    LogPill($"{e.type}/{e.rawType} btn={e.button}", e, pill, inside);
-            }
+            if (e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
+                e.rawType == EventType.MouseDown || e.rawType == EventType.MouseUp)
+                LogPill($"outer {e.type}/{e.rawType} btn={e.button}", e, pill, inside);
         }
 
         // Debug Mode only: IMGUI's pointer next to the hardware one, so a pill that will not open says why.

@@ -8,7 +8,7 @@ namespace Fatty
     {
         public const string PluginGUID = "wubarrk.fatty";
         public const string PluginName = "Fatty";
-        public const string PluginVersion = "1.4.0";
+        public const string PluginVersion = "1.4.1";
 
         private readonly Harmony _harmony = new Harmony(PluginGUID);
 

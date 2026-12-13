@@ -1,0 +1,5 @@
+# step 8's first run, 20261213-152138: FAIL on U14 (the check's own flow; kept as history)
+FattyAutoTest: 97 pass, 1 fail, 0 warn, 0 skip (phase end, 281 s)
+PASS  U  U13: a control's tip is drawn in the Ledger while the real pointer rests on it (1.4.1): 'Drag to resize the window.'
+FAIL  U  U14: a closed window's tip is not drawn by the next window while the pointer stays put (1.4.1): Ledger open again True at 10,10; pointer 959,540 off the window True, unmoved False; last tip drawn since it opened: none
+VERDICT: FAIL

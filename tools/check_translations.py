@@ -34,12 +34,17 @@ if "--english" in sys.argv:
     print(f"wrote {path.relative_to(ROOT)} ({len(order)} keys)")
 
 checks, fails, notes = 0, [], []
+groups = {}   # 1.4.1: one PASS/FAIL line per area, so the design check can cite them (design-check skill, "offline:")
+group = "9L: the English source is complete and well formed"
 
 
 def need(ok, msg):
     global checks
     checks += 1
+    g = groups.setdefault(group, [0, 0])
+    g[0] += 1
     if not ok:
+        g[1] += 1
         fails.append(msg)
 
 
@@ -60,6 +65,7 @@ for line in code.splitlines():
     if "FattyText." in line:
         used |= {k for k in re.findall(r'"(fatty_[a-z0-9_]+)"', line) if k not in stems}
 used |= set(re.findall(r'"\$(fatty_[a-z0-9_]+)"', code))
+group = "9L: every token the code shows has English text, and every English text is used"
 for key in sorted(used):
     need(key in english, f"code uses {key} but it has no English text")
 unused = sorted(set(english) - used)
@@ -69,6 +75,7 @@ for key in unused:
     need(False, f"{key} has English text but no code uses it")
 
 for lang in LANGS:
+    group = f"9L: {lang} file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept"
     path = ROOT / "Translations" / lang / "fatty.json"
     need(path.is_file(), f"{lang}: {path.relative_to(ROOT)} missing")
     if not path.is_file():
@@ -97,6 +104,8 @@ for lang in LANGS:
 print(f"  code uses {len(used)} tokens; English has {len(english)}")
 for n in notes:
     print("  " + n)
+for name, (n, bad) in groups.items():
+    print(f"{'PASS' if not bad else 'FAIL'}  {name} ({n - bad} of {n} checks)")
 print(f"check_translations: {len(fails)} failed of {checks} checks -> {'PASS' if not fails else 'FAIL'}")
 for f in fails:
     print("  FAIL", f)

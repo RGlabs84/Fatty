@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4.1] - The FEAST Tab Clicks Again
+
+### Fixed
+
+- **Clicking the ▲ FEAST tab opens the Feast Ledger again.** In 1.4.0 the tab only dragged: a click did nothing, and
+  only **F8** opened the Ledger. A click now opens it, and dragging the tab still moves it.
+- **Dragging the tab no longer creeps.** It follows the mouse exactly, and a click never moves it.
+- **Barley Wine gives a draught.** A drink Fatty files as Produce now grants the Reveler's Draught, as a sweet drink
+  does, so every mead in your drink slot grants something.
+- **A stale tooltip no longer shows in the Feast Ledger.** A tip left by a window that had just closed (another mod's,
+  or the Ledger's own) could stay on screen in the Ledger until you moved the mouse. Now the Ledger shows only the tip of
+  the control under your pointer.
+
+### Changed
+
+- Under the hood: Fatty now uses the studio's shared server-sync code instead of its own copy (no change in play), and
+  its in-game test clicks and drags the tab with the real mouse, so this cannot slip through again.
+- The store page is rebuilt on the studio's new page format, with screenshots of this version.
+
 ## [1.4.0] - The Ledger Speaks Your Language
 
 ### Added

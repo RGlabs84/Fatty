@@ -1,0 +1,3 @@
+FattyAutoTest: 1 pass, 0 fail, 0 warn, 0 skip (phase server, 11 s)
+
+PASS  server  server up: listening for FtMP_Cmd; Food Slots 5, Max Food Stacks 2, feast export True

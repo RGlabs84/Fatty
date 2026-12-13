@@ -1,0 +1,6 @@
+step 12 fold exit 0
+PASS  step 12: the zip's DLL is the staged and tested DLL
+zip HexiumDist/Fatty-v1.4.1.zip 734109 bytes, sha256 bb8eb16d8df3f4ca3cd1e9f81737cdf8bf1de43a62c48966984558289007eaec
+zip DLL sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542
+staged  sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542
+entry times [(2026, 12, 13, 16, 10, 38)]

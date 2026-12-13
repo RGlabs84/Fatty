@@ -1,0 +1,24 @@
+  code uses 92 tokens; English has 92
+  English: 92 of 92 keys
+  German: 92 of 92 keys
+  French: 92 of 92 keys
+  Spanish: 92 of 92 keys
+  Portuguese_Brazilian: 92 of 92 keys
+  Russian: 92 of 92 keys
+  Polish: 92 of 92 keys
+  Chinese: 92 of 92 keys
+  Korean: 92 of 92 keys
+  Japanese: 92 of 92 keys
+PASS  9L: the English source is complete and well formed (94 of 94 checks)
+PASS  9L: every token the code shows has English text, and every English text is used (92 of 92 checks)
+PASS  9L: English file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (463 of 463 checks)
+PASS  9L: German file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: French file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: Spanish file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: Portuguese_Brazilian file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: Russian file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: Polish file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: Chinese file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: Korean file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+PASS  9L: Japanese file is valid UTF-8 JSON with no BOM, only known keys, placeholders kept (462 of 462 checks)
+check_translations: 0 failed of 4807 checks -> PASS

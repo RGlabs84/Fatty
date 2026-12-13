@@ -9,8 +9,8 @@ LAYOUT (the 1.2.0 zip's, plus the PDB)
     HexiumDist/manifest.json, icon.png, {README,CHANGELOG,LICENSE}.md,
     plugins/LetItGrow.dll + LetItGrow.pdb (studio rule, 2026-11-20)                                -> the zip
 
-    The fold copies bin/Release/net48/Fatty.dll and .pdb into HexiumDist/plugins/. Fatty's README is hand-written
-    (README schema v2), not forged.
+    The fold copies bin/Release/net48/Fatty.dll and .pdb into HexiumDist/plugins/. Since 1.4.1 the README is FORGED from README.src.md
+    (README schema v4.1, with screenshots/shots.json), and the store texts are checked (v4.1.2 rules 3 and 4).
 
 USAGE
     dotnet build -c Release && python3 fold-package.py     forge the README, stage the build, fold, verify
@@ -22,7 +22,16 @@ IT REFUSES TO FOLD when: the versions disagree; the build is missing, older than
 does not match the DLL or records a full path; the README or CHANGELOG does not name the version.
 
 An existing zip is left alone unless --force: an uploaded version is frozen; change anything that ships and bump the
-version instead. The fold is deterministic (fixed timestamps and attributes).
+version instead.
+
+ZIP TIMES (owner, 2026-12-13: "The build time"). Every entry carries the time this fold started, one time for the whole zip,
+taken once in main(). Until 1.4.1 every entry was stamped 1980-01-01 so that folding twice gave the same zip; but BepInEx
+reuses its cached plugin entry when a DLL's path AND write time match (TypeLoader.FindPluginTypes in libs-Tools/BepInEx.dll:
+`File.GetLastWriteTimeUtc(text).Ticks == value.Timestamp`), and every Fatty release extracted with the same 1980 time, so an
+update loaded the new code under the old version's cached metadata (step 10, run old-20261213-132642: BepInEx said 1.4.0 over
+1.4.1's code). The cost, accepted by the owner: the same source no longer folds to the same zip, so the zip that is tested is
+the zip that ships, never a refold. The fold prints the time and the zip's sha256 and appends both to RELEASE-FOLDS.tsv.
+Attributes stay fixed (0644).
 """
 import glob
 import hashlib
@@ -33,6 +42,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -217,7 +227,10 @@ def validate():
     need(icon[:8] == b"\x89PNG\r\n\x1a\n" and icon[16:24] == (256).to_bytes(4, "big") * 2, "icon.png must be a 256x256 PNG")
 
     readme = text(os.path.join(HEX, "README.md"))
-    need(readme.startswith("<!-- README schema v2 -->"), "README line 1 must be the schema v2 marker")
+    # README schema v4.1 since 1.4.1: the page is FORGED from README.src.md (forge_readme() below), with the four markers.
+    lines = readme.splitlines()
+    need(lines[:4] == ["<!-- README schema v3 -->", "<!-- README schema v3.1 -->", "<!-- README schema v4 -->", "<!-- README schema v4.1 -->"],
+         "README lines 1-4 are not the schema v3 / v3.1 / v4 / v4.1 markers (README.src.md must declare v4.1 on its first line; forge it)")
     need("](#" not in readme and '<a href="#' not in readme, "README has jump links (stores break them)")
     need(re.search(r"!\[[^\]]*\]\((?!https://)", readme) is None, "README has an image without an https:// address")
     need(f"VERSION-{v.replace('-', '--')}-" in readme, f"README VERSION badge does not say {v}")
@@ -231,11 +244,23 @@ def validate():
     return m, release, errors, notes
 
 
+# The fold's one entry time, set once at the start of main(). A zip time is DOS time: two-second resolution and no time
+# zone. It is written in LOCAL time because that is how every extractor reads it back (.NET's ZipFile, Windows' Explorer and
+# tar all treat it as local), so an extracted file shows the real time it was packed on this machine's clock. BepInEx only
+# needs it to differ from the last release's; the odd second is dropped because the format cannot hold it.
+FOLD_TIME = None
+
+
+def fold_time_now():
+    t = time.localtime()
+    return (t.tm_year, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec - t.tm_sec % 2)
+
+
 def fold(out_path):
     tmp = out_path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
         for entry in ENTRIES:
-            info = zipfile.ZipInfo(entry, date_time=(1980, 1, 1, 0, 0, 0))
+            info = zipfile.ZipInfo(entry, date_time=FOLD_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             zf.writestr(info, read(os.path.join(HEX, entry)))
@@ -256,9 +281,48 @@ def describe(path):
             print(f"      {i.file_size:>11,}  {i.filename}")
     print(f"    manifest: name={m['name']}  version={m['version_number']}  dependencies={', '.join(m['dependencies'])}")
     print(f"    inner DLL md5 {dll}")
+    zip_sha = hashlib.sha256(read(path)).hexdigest()
+    stamp = "%04d-%02d-%02d %02d:%02d:%02d local" % FOLD_TIME
+    with zipfile.ZipFile(path) as zf:
+        dll_sha = hashlib.sha256(zf.read(f"plugins/{NAME}.dll")).hexdigest()
+    print(f"    entry time {stamp} (every entry)")
+    print(f"    zip sha256 {zip_sha}")
+    print(f"    inner DLL sha256 {dll_sha}")
+    # The release record: one row per fold, appended, never rewritten (the zip's own hash changes on every fold now).
+    rec = os.path.join(ROOT, "RELEASE-FOLDS.tsv")
+    new = not os.path.exists(rec)
+    with open(rec, "a", encoding="utf-8", newline="\n") as f:
+        if new:
+            f.write("# folded_at\tversion\tzip\tbytes\tzip_sha256\tdll_sha256  (fold-package.py appends one row per fold; owner, 2026-12-13)\n")
+        f.write(f"{stamp}\t{m['version_number']}\t{os.path.basename(path)}\t{os.path.getsize(path)}\t{zip_sha}\t{dll_sha}\n")
+    print(f"    recorded in {os.path.relpath(rec, ROOT)}")
+
+
+def forge_readme(check_badges):
+    """HexiumDist/README.md is FORGED from README.src.md (README schema v4.1 since 1.4.1, libs-Tools/readme-forge), never edited
+    by hand. Runs AFTER stage(): the forge compares each shot's dll_sha256 with plugins/Fatty.dll beside the manifest."""
+    src = os.path.join(ROOT, "README.src.md")
+    if not os.path.isfile(src):
+        return ["no README.src.md: the README would not be forged"]
+    if not os.path.isfile(FORGE):
+        return [f"no README forge at {FORGE}"]
+    # -X utf8: -I ignores PYTHONUTF8, and the forge's rune summary dies on a cp1252 pipe (Let It Grow 0.5.0).
+    cmd = [sys.executable, "-X", "utf8", "-I", FORGE, src, os.path.join(HEX, "README.md"),
+           "--manifest", os.path.join(HEX, "manifest.json"), "--code-root", ROOT, "--schema", "4"] + (["--check-badges"] if check_badges else [])
+    return [] if subprocess.call(cmd) == 0 else ["the README did not forge (every reason is printed above)"]
+
+
+def store_texts():
+    """README schema v4.1.2 rules 3 and 4: README and CHANGELOG fit Thunderstore, and the changelog headings are Fatty's format."""
+    checker = os.path.join(LIBS, "readme-forge", "check_store_texts.py")
+    if not os.path.isfile(checker):
+        return [f"no store-text checker at {checker}"]
+    return [] if subprocess.call([sys.executable, "-X", "utf8", "-I", checker, HEX]) == 0 else ["store texts FAIL (printed above)"]
 
 
 def main(argv):
+    global FOLD_TIME
+    FOLD_TIME = fold_time_now()   # one time for every entry of this fold, taken once, at the start
     force = "--force" in argv
     out_dir = None
     if "--out-dir" in argv:
@@ -275,6 +339,10 @@ def main(argv):
         return 0
 
     errors = stage()
+    if not errors:
+        errors = forge_readme("--check-badges" in argv)
+    if not errors:
+        errors = store_texts()
     if not errors:
         _, release, errors, notes = validate()
         for note in notes:

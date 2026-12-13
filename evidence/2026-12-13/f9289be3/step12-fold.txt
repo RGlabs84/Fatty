@@ -1,0 +1,27 @@
+forge: %USERPROFILE%\WubarrkCODING\ValheimMods\Fatty\HexiumDist\README.md (33,748 chars, 30 badges, runes ᛟᛞᚾᛒᚨᛜᛚᛏᛇᚱᚠᚷᛗ)
+forge: shots PASS offline: 4 of 4 shots checked (files, images, metadata, sizes, hashes, alt, captions, versions, build, order, places), 0 carried by still_true_in, 350,720 bytes of 2,097,152
+forge: shot build match: 4 of 4 current shots taken on the DLL in the package
+forge: shot frames NOT ASSESSED by machine: 4 of 4 attested clean (no debug overlay unless it is the subject, no names, no paths); a person looks at each before release
+forge: shot addresses NOT ASSESSED: 4 of 4 pinned to tag v1.4.1, which is checked only by --check-shots-live after the tag is pushed
+  PASS rule 3 README.md: 34,205 bytes, 33,748 characters, limit 100,000
+  PASS rule 3 CHANGELOG.md: 42,700 bytes, 42,636 characters, limit 100,000
+  PASS rule 4 CHANGELOG.md format (Fatty's): 24 entries; first entry = manifest 1.4.1
+store texts PASS: 3 of 3 checks pass
+note: match: Fatty.dll <-> Fatty.pdb id f6cf203c-38ad-464e-a24e-703de5957550 (DLL records 'Fatty\obj\Release\net48\Fatty.pdb')
+note: PDB source paths: 0 full paths in 35
+note: RELEASE: one zip for Hexium AND Thunderstore
+    HexiumDist\Fatty-v1.4.1.zip  734,109 bytes  md5 0e1d39d18db0
+              480  manifest.json
+          190,368  icon.png
+           34,205  README.md
+           42,700  CHANGELOG.md
+            1,064  LICENSE.md
+          666,624  plugins/Fatty.dll
+           61,704  plugins/Fatty.pdb
+    manifest: name=Fatty  version=1.4.1  dependencies=denikson-BepInExPack_Valheim-5.4.2360, ValheimModding-JsonDotNET-13.0.4
+    inner DLL md5 9501f6e9d3dde0d21e7715d2b413fb30
+    entry time 2026-12-13 16:10:38 local (every entry)
+    zip sha256 bb8eb16d8df3f4ca3cd1e9f81737cdf8bf1de43a62c48966984558289007eaec
+    inner DLL sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542
+    recorded in RELEASE-FOLDS.tsv
+Upload this same zip to Hexium AND Thunderstore.

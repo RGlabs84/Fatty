@@ -1,0 +1,20 @@
+== step 12 fold
+forge: shots PASS offline: 4 of 4 shots checked (files, images, metadata, sizes, hashes, alt, captions, versions, build, order, places), 0 carried by still_true_in, 350,720 bytes of 2,097,152
+forge: shot build match: 4 of 4 current shots taken on the DLL in the package
+forge: shot frames NOT ASSESSED by machine: 4 of 4 attested clean (no debug overlay unless it is the subject, no names, no paths); a person looks at each before release
+forge: shot addresses NOT ASSESSED: 4 of 4 pinned to tag v1.4.1, which is checked only by --check-shots-live after the tag is pushed
+  PASS rule 3 README.md: 34,205 bytes, 33,748 characters, limit 100,000
+  PASS rule 3 CHANGELOG.md: 42,700 bytes, 42,636 characters, limit 100,000
+  PASS rule 4 CHANGELOG.md format (Fatty's): 24 entries; first entry = manifest 1.4.1
+store texts PASS: 3 of 3 checks pass
+    HexiumDist\Fatty-v1.4.1.zip  734,110 bytes  md5 c345c59ea5ba
+    entry time 2026-12-13 17:01:22 local (every entry)
+    zip sha256 83293f696c132b0db1feef080d4c1b8f26bd82603cbe9abce70c2d23091645ed
+    inner DLL sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542
+step 12 fold exit 0
+PASS  step 12: the zip's DLL is the staged and tested DLL
+expect inner DLL f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542: True
+zip HexiumDist/Fatty-v1.4.1.zip 734110 bytes, sha256 83293f696c132b0db1feef080d4c1b8f26bd82603cbe9abce70c2d23091645ed
+zip DLL sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542
+staged  sha256 f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542
+entry times [(2026, 12, 13, 17, 1, 22)]

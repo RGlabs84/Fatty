@@ -124,6 +124,10 @@ namespace Fatty.UI
 
         private void DrawWindow(int id)
         {
+            // 1.4.1: GUI.tooltip is IMGUI's ONE global string, not this window's. Nothing cleared it, so with the mouse still a
+            // tip left by a closed window (any mod's, Fatty's own included) was drawn by this one until the mouse moved (found in
+            // Away from Home, f164d54). Cleared first, a tip is drawn only when a control set it in this window's own pass.
+            GUI.tooltip = string.Empty;
             // 1.1.10's display-scale fix, here because this is where the controls hit-test (see the class comment). In a
             // loaded profile a mouse-event pass can arrive with GUI.matrix carrying a 1.1 scale and a skewed pointer while
             // repaints do not, so buttons highlighted but would not click. Identity matrix + the hardware cursor in
@@ -269,9 +273,14 @@ namespace Fatty.UI
 
         // GUI.tooltip is only filled in the repaint pass AFTER the hovered control drew, so this runs last in the window.
         // Window-local coordinates, clamped inside the window, flipped above the cursor when there is no room below.
+        /// <summary>The last tip this window drew on a Repaint, and the frame, for the client autotest (U13, U14).</summary>
+        internal static string LastTipDrawn;
+        internal static int LastTipFrame = -1;
+
         private static void DrawFloatingTooltip(Rect win)
         {
             if (string.IsNullOrEmpty(GUI.tooltip)) return;
+            if (Event.current.type == EventType.Repaint) { LastTipDrawn = GUI.tooltip; LastTipFrame = Time.frameCount; }
 
             if (_tooltipStyle == null || _tooltipBg == null || _tooltipStyle.font != GiltFrameTheme.Note.font)
             {

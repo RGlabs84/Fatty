@@ -4,7 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>Fatty</AssemblyName>
     <Description>A Valheim food overhaul mod with stacking, synergies, and more.</Description>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RootNamespace>Fatty</RootNamespace>
@@ -102,6 +102,12 @@
        never a copy (libs-Tools/IMPLEMENTATIONS/MENUS-SCHEMA-V2.md). Fatty's own Patches/GiltFrameTheme.cs was removed. -->
   <ItemGroup>
     <Compile Include="..\libs-Tools\SharedUI\GiltFrameTheme.cs" />
+  </ItemGroup>
+
+  <!-- Hard rule 4 (1.4.1): the studio's ServerSync, linked from libs-Tools, never a private copy. Fatty's Libs/ServerSync.cs
+       was identical to it apart from line endings (diffed 2026-12-13) and was removed. -->
+  <ItemGroup>
+    <Compile Include="..\libs-Tools\ServerSync.cs" />
   </ItemGroup>
 
   <!-- tools/ holds the in-game test driver (its own project) and scripts: never compiled into the mod. -->

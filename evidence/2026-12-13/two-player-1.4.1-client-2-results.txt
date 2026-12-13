@@ -1,0 +1,10 @@
+FattyAutoTest: 8 pass, 0 fail, 0 warn, 0 skip (phase end, 35 s)
+
+PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+PASS  A  log during phase A: no error or exception lines
+PASS  J  join: the ServerSync version handshake accepts this client: in 127.0.0.1:2640's world after 19 s as Fattytester (-766367105), Fatty 1.4.1
+PASS  J  log during phase J: no error or exception lines
+PASS  R  D5.3: this character's lifetime counts survived the relog and the move to another world: Fattytester: lifetime total 12 (session 1 left 12); session 1 ran in the server's world, the character file came back from %USERPROFILE%\valheim-testbed\autotest-fatty-mp\runs\20261213-111208\client-saves
+PASS  R  D7.6: the feast record survived the server restart (read before this session sent anything): feasts: file yes; bom False; name Fattytester; id -766367105; CookedMeat 3; Raspberry 1; Blueberries 1; FishCooked 1; BoarJerky 1
+PASS  R  log during phase R: no error or exception lines
+PASS  end  log over the whole run: no error or exception lines

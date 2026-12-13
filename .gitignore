@@ -14,3 +14,6 @@
 # Authored assets (Icons/*.png, HexiumDist/icon.png) are source and DO stay tracked.
 *.zip
 HexiumDist/plugins/*.dll
+
+# Claude Code local settings: personal, never tracked (owner, 2026-12-13: "Clean from now on")
+.claude/settings.local.json

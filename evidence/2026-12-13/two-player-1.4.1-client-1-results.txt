@@ -1,0 +1,18 @@
+FattyAutoTest: 16 pass, 0 fail, 0 warn, 0 skip (phase end, 79 s)
+
+PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+PASS  A  log during phase A: no error or exception lines
+PASS  J  join: the ServerSync version handshake accepts this client: in 127.0.0.1:2640's world after 15 s as Fattytester (-766367105), Fatty 1.4.1
+PASS  J  log during phase J: no error or exception lines
+PASS  M  the server's settings reach the client (Food Slots, Max Food Stacks): client sees Food Slots 5 (server 5), Max Food Stacks 2 (server 2); feast export True
+PASS  M  a live change on the server reaches the client: 3 seen True, back to 5 seen True; set: Food Slots 5, Max Food Stacks 2
+PASS  M  the client holds at most the server's 5 different foods: 5 different foods in the stomach; CookedMeat eaten, Raspberry eaten, Blueberries eaten, FishCooked eaten, BoarJerky eaten, NeckTailGrilled refused, Honey refused
+PASS  M  the client stacks one food at most the server's 2 times: Cooked Meat x3: eaten, eaten, refused; 2 in the stomach
+PASS  M  the server pulls this player's counts and writes them under the identity it resolved: after 30 s: feasts: file yes; bom False; name Fattytester; id -766367105; CookedMeat 3; Raspberry 1; Blueberries 1; FishCooked 1; BoarJerky 1 (want name Fattytester, id -766367105, a Raspberry count)
+PASS  M  the export file has no byte-order mark (a BOM is not valid JSON): feasts: file yes; bom False; name Fattytester; id -766367105; CookedMeat 3; Raspberry 1; Blueberries 1; FishCooked 1; BoarJerky 1
+PASS  M  D7.3: the client sends its feast snapshot only when the server asks: 3 request(s) received, 2 snapshot(s) sent, each within 2 s after a request: True
+PASS  M  D9.3: lowering Food Slots keeps the food already eaten and blocks new foods: 5 foods eaten at 5 slots; slots lowered to 3: 5 still in the stomach, a new food refused True
+PASS  M  D6.3: Rebuild Food Data re-sorts every food once, keeps a .bak, and switches itself off: seeded Blueberries as Fish; after the rebuild it is Produce; the .bak holds the edit True; the setting now False
+PASS  M  state for session 2 written: me=Fattytester; id=-766367105; lifetime=12; 
+PASS  M  log during phase M: no error or exception lines
+PASS  end  log over the whole run: no error or exception lines

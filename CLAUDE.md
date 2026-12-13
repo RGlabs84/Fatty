@@ -28,7 +28,7 @@ Bump all three in lockstep — they drift silently otherwise:
 Then build Release and copy the DLL to **both** the Gale `Fatty Only Tester` profile and
 `HexiumDist/plugins/`, never just one. Verify with matching `md5sum` across both copies.
 (The profile directory really is `Fatty Only Tester`, with spaces — full path
-`C:\Users\rglmo\AppData\Roaming\com.kesomannen.gale\valheim\profiles\Fatty Only Tester\BepInEx\plugins\Wubarrk-Fatty\`.)
+`%USERPROFILE%\AppData\Roaming\com.kesomannen.gale\valheim\profiles\Fatty Only Tester\BepInEx\plugins\Wubarrk-Fatty\`.)
 
 Build release zips with .NET's `System.IO.Compression.ZipArchive`, **not** PowerShell's
 `Compress-Archive` — that cmdlet writes nested entries with backslash paths, which don't match the
@@ -314,6 +314,12 @@ plus Fatty's resize grip); the input gate is `Patches/GuiInputPatches.cs` (rule 
   the callback is read at the START of the next `Draw`, and the 1.1.10 display-scale fix (identity `GUI.matrix` +
   hardware-cursor `mousePosition`) is applied INSIDE each window callback: applied around the `GUI.Window` call and
   restored in a `finally`, it was already undone by the time the controls hit-tested.
+- **A `GUI.DragWindow` over the whole pill takes the press (1.4.1).** It `Use()`s the MouseDown, and a `GUI.Box` drawn
+  before it keeps none, so the outer `HandlePillClick` saw `Used` and never recorded the press: 1.4.0's pill only dragged
+  and F8 was the only way in. (1.1.10's scale skew had let the press fall through by accident.) The press is now recorded
+  INSIDE `DrawPillWindow`, before `DragWindow`, without `Use()`, and the outer branch also accepts `rawType`. Phase U clicks
+  and drags the pill with the REAL cursor (`tools\fatty-autotest\src\RealCursor.cs`): a posted `Event` skips IMGUI's window
+  dispatch, which is where this lived, and calling `Open()` directly is how 71 of 71 passed with it broken.
 - **Queued actions run only on a Layout pass** (`FeastLedgerGui._pending`, rule 11): foldouts and Puke add or remove
   rows, and changing the control list between a pass's Layout and its event throws.
 - **`InventoryGui.IsVisible()` stays true ~2 frames after `Hide()`** (`m_hiddenFrames <= 1`). The Ledger that just
@@ -348,3 +354,12 @@ menus-v2 rules, L every 9L token in ten languages with screenshots. Run it on th
 `heavy.ps1 6G fatty-gate powershell -File tools\fatty-autotest\gate-run.ps1` (add `-ForceFold` only for a version
 that was never uploaded). Results: `%USERPROFILE%\valheim-testbed\autotest-fatty\runs\<ts>\results.txt` + `img\`.
 The real Esc KEY and player death are not driven (INFO lines say so).
+
+**Since 1.4.1 (2026-12-13) the chain follows Order of Ops v1** (`libs-Tools\ORDER-OF-OPS-v1.md`): `gate-run.ps1` is started
+plainly and makes one `heavy.ps1` job per step. It stages the DLL into `HexiumDist\plugins` at step 4, tests that staged DLL,
+and folds at step 12 (`-Fold`), refusing a zip whose DLL is not the staged one. Steps 1-7 need nobody. `-WithScreen` adds
+step 8, the client test at 1920 x 1080 (`run-autotest.ps1 -Staged`), and step 9, the two-player test (`run-mp.ps1`, copied
+from Njord's; driver half `src\Multiplayer.cs`: server-owned settings and their live change, the slot and stack limits, and
+the feast export's server pull under the server-resolved identity). `tools\server-smoke.ps1` is step 6. Step 11 is the
+design check: `DESIGN.md` is the design, `DESIGN-CHECK.tsv` its claims, `evidence\<date>\` the saved offline and smoke
+output. A client or two-player result counts as evidence only for the DLL hash it ran on.

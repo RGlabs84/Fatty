@@ -27,14 +27,31 @@ namespace FattyAutoTest
             const string guid = "wubarrk.fatty";
             bool loaded = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(guid);
             Check(loaded, "plugin loaded", loaded ? guid + " " + BepInEx.Bootstrap.Chainloader.PluginInfos[guid].Metadata.Version : "not in Chainloader.PluginInfos");
-            string want = Environment.GetEnvironmentVariable("FT_AUTOTEST_VERSION");
-            if (loaded && !string.IsNullOrEmpty(want))
+            if (loaded)
             {
-                string got = BepInEx.Bootstrap.Chainloader.PluginInfos[guid].Metadata.Version.ToString();
-                Check(got == want, "the version under test is the one packed", $"loaded {got}, csproj {want}");
+                // BepInEx's Metadata.Version can be stale: BepInEx reuses its cached plugin entry when the DLL's path and
+                // write time match (TypeLoader.FindPluginTypes), and fold-package stamps every zip entry 1980-01-01, so a DLL
+                // updated in place over an older one keeps the older version's metadata. The loaded CODE's version is the
+                // constant read from the loaded assembly (step 10, run old-20261213-132642).
+                string meta = BepInEx.Bootstrap.Chainloader.PluginInfos[guid].Metadata.Version.ToString();
+                string code = LoadedFattyVersion();
+                if (meta != code) Result("INFO", "BepInEx's cached plugin metadata", $"says {meta}; the loaded code is {code} (a stale BepInEx\\cache entry)");
+                string want = Environment.GetEnvironmentVariable("FT_AUTOTEST_VERSION");
+                if (!string.IsNullOrEmpty(want))
+                    Check(code == want, "the version under test is the one packed", $"loaded {code}, csproj {want}");
             }
             yield break;
         }
+
+        /// <summary>FattyPlugin.PluginVersion as the LOADED assembly carries it, read by reflection: naming the const
+        /// directly would compile this driver's copy of it in.</summary>
+        internal static string LoadedFattyVersion() =>
+            (string)typeof(Fatty.FattyPlugin).GetField("PluginVersion", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).GetRawConstantValue();
+
+        /// <summary>A stomach entry's prefab name. Player.Load leaves m_item.m_dropPrefab null on every restored food
+        /// (Fatty's Patches/PlayerPatches.cs:126), and Food.m_name holds the prefab name, as vanilla writes it.</summary>
+        internal static string FoodName(Player.Food f) =>
+            !string.IsNullOrEmpty(f.m_name) && !f.m_name.StartsWith("$") ? f.m_name : f.m_item?.m_dropPrefab?.name;
 
         IEnumerator EnterWorld()
         {

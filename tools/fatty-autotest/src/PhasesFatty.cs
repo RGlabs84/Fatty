@@ -115,8 +115,8 @@ namespace FattyAutoTest
             Check(ZInput.GetMouseScrollWheel() == 0f, "U: the game reads the wheel as 0 while open", $"GetMouseScrollWheel {ZInput.GetMouseScrollWheel()}");
 
             // Rule 3: a moved window writes its spot once the button is up. The spot has to be one the window can sit at:
-            // the Ledger is 700 px tall on a 720 px test screen, so rule 4 clamps any y above 20 (the 2026-12-04 first run
-            // asked for 45 and correctly got 20).
+            // the 2026-12-04 runs used a 720 px screen, where the 700 px Ledger clamps any y above 20 (asked 45, correctly got 20).
+            // Since 1.4.1 the client is 1920 x 1080 (Autotester Standard v2.2); y = 10 is legal on both.
             FeastLedgerGui._window._rect.x = 123f;
             FeastLedgerGui._window._rect.y = 10f;
             FeastLedgerGui._window._positionDirty = true;
@@ -237,8 +237,232 @@ namespace FattyAutoTest
             yield return Shot("U-pill", null, keepHud: true);
             Result("INFO", "U: player death closes it (rule 12)", "not driven (god mode); Tick closes on Player.IsDead()");
 
+            // 1.4.1: the pill with the REAL cursor. Every check above opens the Ledger by calling Open()/Toggle(), which is how
+            // 1.4.0 passed 71 of 71 while a click on the pill did nothing. These two steps go through the OS, Unity's input and
+            // IMGUI's window dispatch (RealCursor.cs); a posted Event would skip the dispatch, where the bug was.
+            yield return PillByRealCursor();
+
+            // 1.4.1: the tooltip is IMGUI's one global string (UI/FattyWindow.cs DrawWindow clears it first). U13 and U14.
+            yield return TooltipChecks();
+
             ConfigManager.feastLedgerX.Value = wasX;
             ConfigManager.feastLedgerY.Value = wasY;
+        }
+
+        // 1.4.1: the FEAST pill with the REAL cursor and the real F8 key, through the OS, Unity's input and IMGUI's window
+        // dispatch (RealCursor.cs). Six checks: a click opens the Ledger and moves the pill 0 px; a second click after the
+        // Ledger closes opens it again; a 40 px drag moves it 40 and opens nothing; a press released far away opens nothing
+        // and leaves nothing pressed; the F8 key opens and closes it. Every check quotes Fatty's own "Fatty pill [...]" lines.
+        static string PillLines(int mark) { var l = PillLog.Since(mark); return l.Count == 0 ? "no pill lines" : string.Join(" || ", l.Take(8)); }
+
+        static bool lastClickLanded;
+
+        /// <summary>Puts the real cursor on a point and makes sure it STAYS there before pressing: the 2026-12-13 10:00 run's
+        /// first click found the cursor at (1097, 260) for a pill centred at (1015, 285), so no press reached the pill at all
+        /// (something moved the mouse between the move and the press). Up to 3 tries, each re-read 0.25 s after the move.</summary>
+        static IEnumerator LandOn(Vector2 at)
+        {
+            lastClickLanded = false;
+            for (int i = 0; i < 3 && !lastClickLanded; i++)
+            {
+                RealCursor.MoveToGui(at);
+                yield return Sec(0.25f);
+                lastClickLanded = (RealCursor.UnityGui() - at).magnitude <= 2f;
+            }
+        }
+
+        static IEnumerator RealClick(Vector2 at)
+        {
+            yield return LandOn(at);
+            RealCursor.Down();
+            yield return null; yield return null; yield return null; yield return Sec(0.1f);   // a few frames held
+            RealCursor.Up();
+            yield return Sec(1.0f);
+        }
+
+        static IEnumerator F8() { RealCursor.KeyDown(0x77); yield return null; yield return null; yield return null; RealCursor.KeyUp(0x77); yield return null; }
+
+        IEnumerator PillByRealCursor()
+        {
+            PillLog.Install();
+            bool debugWas = ConfigManager.debugMode.Value;
+            float pillXWas = ConfigManager.feastPillX.Value, pillYWas = ConfigManager.feastPillY.Value;
+            ConfigManager.debugMode.Value = true;   // Fatty logs every pill press and release ("Fatty pill [...]")
+            if (FeastLedgerGui.IsOpen) FeastLedgerGui.Close();
+
+            // Somewhere free in the middle of the screen, saved, so nothing else's window is under the pill.
+            FeastLedgerGui._pillRect.x = Mathf.Round(Screen.width * 0.5f);
+            FeastLedgerGui._pillRect.y = Mathf.Round(Screen.height * 0.25f);
+            FeastLedgerGui._pillPositionDirty = true;
+            InventoryGui.instance.Show(null);   // the cursor is free while the inventory is up: where a player clicks the pill
+            yield return Sec(1.0f);
+
+            bool front = RealCursor.Front();
+            yield return Sec(0.5f);
+            const string clickName = "U: a real click on the FEAST pill opens the Ledger, closes the inventory and moves the pill 0 px (1.4.1)";
+            if (!front)
+            {
+                // A click on a window that is not in front only activates it: refuse rather than click blind.
+                Check(false, clickName, "NOT CLICKED: the game window could not be brought to the front");
+                if (InventoryGui.IsVisible()) InventoryGui.instance.Hide();
+                ConfigManager.debugMode.Value = debugWas;
+                yield break;
+            }
+
+            // 1. A click.
+            Rect pill = FeastLedgerGui._pillRect;
+            float cfgX = ConfigManager.feastPillX.Value, cfgY = ConfigManager.feastPillY.Value;
+            int mark = PillLog.Mark();
+            yield return RealClick(pill.center);
+            Vector2 seen = RealCursor.UnityGui();
+            Rect afterClick = FeastLedgerGui._pillRect;
+            bool opened = FeastLedgerGui.IsOpen, invShut = !InventoryGui.IsVisible();
+            bool still = afterClick.x == pill.x && afterClick.y == pill.y && ConfigManager.feastPillX.Value == cfgX && ConfigManager.feastPillY.Value == cfgY;
+            Check(lastClickLanded && opened && invShut && still && !FeastLedgerGui._pillPressed, clickName,
+                $"window in front {front}; cursor on the pill before the press {lastClickLanded}, at {seen} after, for pill centre {pill.center}; Ledger open {opened}, inventory shut {invShut}; pill {R(pill)} -> {R(afterClick)}, " +
+                $"config Feast Pill {cfgX},{cfgY} -> {ConfigManager.feastPillX.Value},{ConfigManager.feastPillY.Value}; pressed after {FeastLedgerGui._pillPressed}; log: {PillLines(mark)}");
+            if (opened) yield return Shot("U-pill-clicked", null, keepHud: true);
+
+            // 2. A second click right after the Ledger is closed.
+            if (FeastLedgerGui.IsOpen) FeastLedgerGui.Close();
+            yield return Sec(0.5f);
+            InventoryGui.instance.Show(null);
+            yield return Sec(1.0f);
+            RealCursor.Front();
+            mark = PillLog.Mark();
+            yield return RealClick(FeastLedgerGui._pillRect.center);
+            bool again = FeastLedgerGui.IsOpen;
+            Check(again && !FeastLedgerGui._pillPressed, "U: a second click on the pill after the Ledger closed opens it again (1.4.1)",
+                $"Ledger open {again}, pressed after {FeastLedgerGui._pillPressed}; log: {PillLines(mark)}");
+            if (FeastLedgerGui.IsOpen) FeastLedgerGui.Close();
+            yield return Sec(0.5f);
+
+            // 3. A drag: press, move 40 px in steps, release. The pill follows 40 of 40, the Ledger stays shut, the spot is saved.
+            InventoryGui.instance.Show(null);
+            yield return Sec(1.0f);
+            bool front3 = RealCursor.Front();
+            yield return Sec(0.3f);
+            pill = FeastLedgerGui._pillRect;
+            Vector2 centre = pill.center;
+            mark = PillLog.Mark();
+            RealCursor.MoveToGui(centre);
+            yield return Sec(0.25f);
+            RealCursor.Down();
+            yield return null; yield return null;
+            for (int i = 1; i <= 8; i++)
+            {
+                RealCursor.MoveToGui(centre + new Vector2(5f * i, 0f));
+                yield return null; yield return null;
+            }
+            yield return Sec(0.1f);
+            RealCursor.Up();
+            yield return Sec(0.8f);
+            Rect after = FeastLedgerGui._pillRect;
+            float dx = after.x - pill.x, dy = after.y - pill.y;
+            bool followed = Mathf.Abs(dx - 40f) <= 1f && Mathf.Abs(dy) <= 1f;
+            bool saved = ConfigManager.feastPillX.Value == Mathf.Round(after.x) && ConfigManager.feastPillY.Value == Mathf.Round(after.y);
+            Check(front3 && followed && !FeastLedgerGui.IsOpen && saved && !FeastLedgerGui._pillPressed, "U: dragging the pill 40 px with the real cursor moves it 40 and does not open the Ledger (1.4.1)",
+                $"window in front {front3}; pill {R(pill)} -> {R(after)} (moved {dx}, {dy}; want 40, 0 within 1), Ledger open {FeastLedgerGui.IsOpen}, " +
+                $"config Feast Pill {ConfigManager.feastPillX.Value},{ConfigManager.feastPillY.Value}, pressed after {FeastLedgerGui._pillPressed}; log: {PillLines(mark)}");
+
+            // 4. A press on the pill released far away (one jump of 300 px): no Ledger, nothing left pressed.
+            RealCursor.Front();
+            pill = FeastLedgerGui._pillRect;
+            mark = PillLog.Mark();
+            RealCursor.MoveToGui(pill.center);
+            yield return Sec(0.25f);
+            RealCursor.Down();
+            yield return null; yield return null;
+            RealCursor.MoveToGui(pill.center + new Vector2(-300f, 300f));
+            yield return null; yield return null; yield return Sec(0.1f);
+            RealCursor.Up();
+            yield return Sec(0.8f);
+            Check(!FeastLedgerGui.IsOpen && !FeastLedgerGui._pillPressed, "U: a press on the pill released far away opens nothing and leaves nothing pressed (1.4.1)",
+                $"Ledger open {FeastLedgerGui.IsOpen}, pressed after {FeastLedgerGui._pillPressed}, pill {R(pill)} -> {R(FeastLedgerGui._pillRect)}; log: {PillLines(mark)}");
+            if (FeastLedgerGui.IsOpen) FeastLedgerGui.Close();
+            if (InventoryGui.IsVisible()) InventoryGui.instance.Hide();
+            yield return Sec(1.0f);
+
+            // 5. The real F8 key (no menu up: F8 is only taken then, HudPatches.CanAcceptHotkey).
+            RealCursor.Front();
+            yield return F8();
+            yield return Sec(0.8f);
+            bool f8Open = FeastLedgerGui.IsOpen;
+            yield return F8();
+            yield return Sec(0.8f);
+            bool f8Shut = !FeastLedgerGui.IsOpen;
+            Check(f8Open && f8Shut, "U: the real F8 key opens the Ledger and closes it again", $"after one F8: open {f8Open}; after a second: closed {f8Shut}");
+
+            if (FeastLedgerGui.IsOpen) FeastLedgerGui.Close();
+            if (InventoryGui.IsVisible()) InventoryGui.instance.Hide();
+            ConfigManager.feastPillX.Value = pillXWas;
+            ConfigManager.feastPillY.Value = pillYWas;
+            FeastLedgerGui._pillRect.x = pillXWas;
+            FeastLedgerGui._pillRect.y = pillYWas;
+            ConfigManager.debugMode.Value = debugWas;
+            yield return Sec(0.5f);
+        }
+
+        // 1.4.1, U13-U14 (copied from Away from Home's, f164d54): IMGUI's GUI.tooltip is ONE global string, so a tip left by a
+        // closed window was drawn by the next one until the mouse moved. U13: a control's tip IS still drawn while the real
+        // pointer rests on it (clearing it first did not kill tips). U14: the Ledger closed with the pointer left exactly
+        // there, then opened again where the pointer is not over it, with no pointer move by the rig: the old tip is NOT drawn.
+        // Fatty has one window that draws tips, so "the next window" is the Ledger opened again elsewhere; without the fix it
+        // drew the stale tip, clamped inside the window. FattyWindow.LastTipDrawn/LastTipFrame record each Repaint's tip.
+        IEnumerator TooltipChecks()
+        {
+            if (FeastLedgerGui.IsOpen) FeastLedgerGui.Close();
+            if (InventoryGui.IsVisible()) InventoryGui.instance.Hide();
+            float tipWasX = ConfigManager.feastLedgerX.Value, tipWasY = ConfigManager.feastLedgerY.Value;
+            yield return Sec(0.5f);
+            FeastLedgerGui.Open();
+            yield return Sec(1.0f);
+            bool front = RealCursor.Front();
+            yield return Sec(0.3f);
+
+            // U13: rest the real pointer along the window's bottom row (the Close button carries a tip) until a tip is drawn.
+            string tip = null;
+            Rect w = FeastLedgerGui._window.Rect;
+            for (float fy = 0.97f; fy >= 0.80f && tip == null; fy -= 0.01f)
+                for (float fx = 0.95f; fx >= 0.40f && tip == null; fx -= 0.05f)
+                {
+                    RealCursor.MoveToGui(new Vector2(w.x + w.width * fx, w.y + w.height * fy));
+                    int f0 = Time.frameCount;
+                    for (int k = 0; k < 4; k++) yield return null;
+                    if (Fatty.UI.FattyWindow.LastTipFrame > f0 && !string.IsNullOrEmpty(Fatty.UI.FattyWindow.LastTipDrawn)) tip = Fatty.UI.FattyWindow.LastTipDrawn;
+                }
+            Check(tip != null, "U13: a control's tip is drawn in the Ledger while the real pointer rests on it (1.4.1)",
+                tip != null ? $"'{tip}'" : $"no tip found over the Ledger's bottom row (game window in front {front})");
+
+            // U14: close it with the pointer left where it is; open it again where the pointer is not over it; watch the tips.
+            // Closed the way a player does from a menu: opening the inventory closes the Ledger (rule 9) and keeps the cursor
+            // free. FeastLedgerGui.Close() alone hands input back to the game, which locks the cursor and centres it (run
+            // 20261213-152138 found the pointer at 959,540), and a moved pointer cannot show a stale tip either way.
+            Vector2 rest = RealCursor.UnityGui();
+            InventoryGui.instance.Show(null);
+            for (int k = 0; k < 120 && FeastLedgerGui.IsOpen; k++) yield return null;
+            bool closedByInventory = !FeastLedgerGui.IsOpen;
+            yield return Sec(0.3f);
+            ConfigManager.feastLedgerX.Value = rest.x > Screen.width * 0.5f ? 10f : Mathf.Max(10f, Screen.width - w.width - 10f);
+            ConfigManager.feastLedgerY.Value = 10f;
+            int open0 = Time.frameCount;
+            FeastLedgerGui.Open();
+            yield return Sec(1.5f);
+            Rect w2 = FeastLedgerGui._window.Rect;
+            Vector2 now = RealCursor.UnityGui();
+            bool pointerOff = !w2.Contains(now);
+            bool stillPut = (now - rest).magnitude <= 2f;
+            bool stale = Fatty.UI.FattyWindow.LastTipFrame > open0 && Fatty.UI.FattyWindow.LastTipDrawn == tip;
+            Check(tip != null && closedByInventory && FeastLedgerGui.IsOpen && pointerOff && stillPut && !stale,
+                "U14: a closed window's tip is not drawn by the next window while the pointer stays put (1.4.1)",
+                tip == null ? "U13 found no tip to carry over"
+                    : $"closed by the inventory {closedByInventory}; Ledger open again {FeastLedgerGui.IsOpen} at {w2.x:0},{w2.y:0}; pointer {rest.x:0},{rest.y:0} before the close, {now.x:0},{now.y:0} after the reopen, off the window {pointerOff}, unmoved {stillPut}; " +
+                      $"last tip drawn since it opened: {(Fatty.UI.FattyWindow.LastTipFrame > open0 ? "'" + Fatty.UI.FattyWindow.LastTipDrawn + "'" : "none")}");
+
+            FeastLedgerGui.Close();
+            ConfigManager.feastLedgerX.Value = tipWasX;
+            ConfigManager.feastLedgerY.Value = tipWasY;
+            yield return Sec(0.5f);
         }
 
         // ------------------------------------------------------------------------------------------ L: 9L

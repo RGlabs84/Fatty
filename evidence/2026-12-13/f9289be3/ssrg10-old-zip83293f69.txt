@@ -1,0 +1,27 @@
+# run old-20261213-170345
+FattyAutoTest: 14 pass, 0 fail, 0 warn, 0 skip (phase end, 35 s)
+
+PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+PASS  A  the version under test is the one packed: loaded 1.4.1, csproj 1.4.1
+PASS  A  log during phase A: no error or exception lines
+PASS  W  spawn: player in the world after 14 s
+PASS  W  log during phase W: no error or exception lines
+PASS  O  O: the saves were made by the published 1.4.0 and are loaded by 1.4.1: seeded under 1.4.0, loaded under 1.4.1
+PASS  O  O: after the update BepInEx's log and Chainloader.PluginInfos name 1.4.1 (the zip's build-time stamp made BepInEx read the DLL again): PluginInfos 1.4.1; log "Loading [Fatty 1.4.1]"; the code is 1.4.1
+PASS  O  O: the stomach and its stack timers are as 1.4.0 saved them: saved CookedMeat@2399.0,CookedMeat@2396.0,Raspberry@1197.0,BarleyWine@1198.0; now CookedMeat@2399.0,CookedMeat@2385.0,Raspberry@1186.0,BarleyWine@1187.0
+PASS  O  O: the Lifetime Feast Log is as 1.4.0 saved it: saved BarleyWine:1,CookedMeat:2,Raspberry:1; now BarleyWine:1,CookedMeat:2,Raspberry:1
+PASS  O  O: the Getting Fat counts and Fatness are kept (a re-sort may move a food between categories, never lose it): saved Meat:2,Produce:2 (total 4); now Meat:2,Produce:2 (total 4)
+PASS  O  O: the 1.4.0 config is read without loss (the moved Feast Pill spot): config Feast Pill 500,300 (saved 500,300); the pill drawn at 500,300
+PASS  O  O: the Barley Wine drunk under 1.4.0 now grants the Reveler's Draught under 1.4.1: Reveler's Draught active True; stomach CookedMeat,CookedMeat,Raspberry,BarleyWine
+PASS  O  log during phase O: no error or exception lines
+PASS  end  log over the whole run: no error or exception lines
+VERDICT: PASS
+
+﻿PASS	rig	R92-registry the game's registry settings (HKCU\Software\IronGate) are exactly as before (the run wrote to them; put back from the export)	
+PASS	rig	R90-real-data the real game data (337 file(s) under AppData\LocalLow\IronGate and Steam Cloud's 892970) is byte-identical before and after	
+PASS	rig	R96-no-game-left no Valheim process from this rig's own game folder is left running when the run ends (0 left)	
+PASS	rig	R95-phases every phase this run planned wrote a result line (3 of 3: A 2, W 1, O 7)	
+
+69B1D97FF1BAC0AD4ED163979B5B4201E7267F6D6B12AFA5D007D79CB6BDCBA6  %USERPROFILE%\valheim-testbed\autotest-fatty-install\client-game\BepInEx\plugins\FattyAutoTest\FattyAutoTest.dll
+E1E27AF7B07EEEDF5CE71A9255F0422816A6FC5849A483C6714E1B472044FA9D  %USERPROFILE%\valheim-testbed\autotest-fatty-install\client-game\BepInEx\plugins\ValheimModding-JsonDotNET\Newtonsoft.Json.dll
+F9289BE3CAE21A98F0429B01C0AC632233E585EE73C9EBFA69133963F3B76542  %USERPROFILE%\valheim-testbed\autotest-fatty-install\client-game\BepInEx\plugins\Wubarrk-Fatty\Fatty.dll

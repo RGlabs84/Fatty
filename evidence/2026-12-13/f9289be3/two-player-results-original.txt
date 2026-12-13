@@ -1,0 +1,40 @@
+﻿[server-out] PASS  server  server up: listening for FtMP_Cmd; Food Slots 5, Max Food Stacks 2, feast export True
+[client-1] PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+[client-1] PASS  A  log during phase A: no error or exception lines
+[client-1] PASS  J  join: the ServerSync version handshake accepts this client: in 127.0.0.1:2640's world after 16 s as Fattytester (624246503), Fatty 1.4.1
+[client-1] PASS  J  log during phase J: no error or exception lines
+[client-1] PASS  M  the server's settings reach the client (Food Slots, Max Food Stacks): client sees Food Slots 5 (server 5), Max Food Stacks 2 (server 2); feast export True
+[client-1] PASS  M  a live change on the server reaches the client: 3 seen True, back to 5 seen True; set: Food Slots 5, Max Food Stacks 2
+[client-1] PASS  M  the client holds at most the server's 5 different foods: 5 different foods in the stomach; CookedMeat eaten, Raspberry eaten, Blueberries eaten, FishCooked eaten, BoarJerky eaten, NeckTailGrilled refused, Honey refused
+[client-1] PASS  M  the client stacks one food at most the server's 2 times: Cooked Meat x3: eaten, eaten, refused; 2 in the stomach
+[client-1] PASS  M  the server pulls this player's counts and writes them under the identity it resolved: after 35 s: feasts: file yes; bom False; name Fattytester; id 624246503; CookedMeat 3; Raspberry 1; Blueberries 1; FishCooked 1; BoarJerky 1 (want name Fattytester, id 624246503, a Raspberry count)
+[client-1] PASS  M  the export file has no byte-order mark (a BOM is not valid JSON): feasts: file yes; bom False; name Fattytester; id 624246503; CookedMeat 3; Raspberry 1; Blueberries 1; FishCooked 1; BoarJerky 1
+[client-1] PASS  M  D7.3: the client sends its feast snapshot only when the server asks: 3 request(s) received, 2 snapshot(s) sent, each within 2 s after a request: True
+[client-1] PASS  M  D9.3: lowering Food Slots keeps the food already eaten and blocks new foods: 5 foods eaten at 5 slots; slots lowered to 3: 5 still in the stomach, a new food refused True
+[client-1] PASS  M  D6.3: Rebuild Food Data re-sorts every food once, keeps a .bak, and switches itself off: seeded Blueberries as Fish; after the rebuild it is Produce; the .bak holds the edit True; the setting now False
+[client-1] PASS  M  state for session 2 written: me=Fattytester; id=624246503; lifetime=12; 
+[client-1] PASS  M  log during phase M: no error or exception lines
+[client-1] PASS  end  log over the whole run: no error or exception lines
+[client-2] PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+[client-2] PASS  A  log during phase A: no error or exception lines
+[client-2] PASS  J  join: the ServerSync version handshake accepts this client: in 127.0.0.1:2640's world after 19 s as Fattytester (624246503), Fatty 1.4.1
+[client-2] PASS  J  log during phase J: no error or exception lines
+[client-2] PASS  R  D5.3: this character's lifetime counts survived the relog and the move to another world: Fattytester: lifetime total 12 (session 1 left 12); session 1 ran in the server's world, the character file came back from %USERPROFILE%\valheim-testbed\autotest-fatty-mp\runs\20261213-160137\client-saves
+[client-2] PASS  R  D7.6: the feast record survived the server restart (read before this session sent anything): feasts: file yes; bom False; name Fattytester; id 624246503; CookedMeat 3; Raspberry 1; Blueberries 1; FishCooked 1; BoarJerky 1
+[client-2] PASS  R  log during phase R: no error or exception lines
+[client-2] PASS  end  log over the whole run: no error or exception lines
+[client-3] PASS  A  plugin loaded: wubarrk.fatty 1.4.1
+[client-3] PASS  A  log during phase A: no error or exception lines
+[client-3] PASS  J  join: the ServerSync version handshake accepts this client: in 127.0.0.1:2640's world after 19 s as Fattytester (624246503), Fatty 1.4.1
+[client-3] PASS  J  log during phase J: no error or exception lines
+[client-3] PASS  V  D9.4: on a vanilla server everything a player eats still works: CookedMeat eaten, CookedMeat eaten, Raspberry eaten; two slots True, Balanced Diet True, the Ledger opens True; Food Slots is the local 4 (no server to replace it)
+[client-3] PASS  V  log during phase V: no error or exception lines
+[client-3] PASS  end  log over the whole run: no error or exception lines
+[server-out] FAIL  phase server (the dedicated server's half of the two-party test) is in this run's plan and wrote no result line
+[client-1] PASS  every phase this run planned wrote a result line (3 of 3: A 1, J 1, M 10)
+[client-2] PASS  every phase this run planned wrote a result line (3 of 3: A 1, J 1, R 2)
+[client-3] PASS  every phase this run planned wrote a result line (3 of 3: A 1, J 1, V 1)
+[rig] PASS  no Valheim process from this rig's own game folders is left running when the rig ends (0 left)
+[rig] PASS  the game's registry settings (HKCU\Software\IronGate) are exactly as before
+[rig] PASS  the real game data (337 file(s)) is byte-identical before and after
+VERDICT: FAIL

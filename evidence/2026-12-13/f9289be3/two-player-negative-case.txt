@@ -1,0 +1,3 @@
+# negative case: a copy of run 20261213-160137 with the server's one row removed, recomputed with the same check
+[server-out] FAIL  phase server (the dedicated server's half of the two-party test) is in this run's plan and wrote no result line
+==== VERDICT (recomputed offline, run not repeated): FAIL  (37 pass, 1 fail of 38 checks)

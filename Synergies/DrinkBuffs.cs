@@ -177,6 +177,11 @@ namespace Fatty.Synergies
         // ------------------------------------------------------------------
         // Per-tick evaluation, driven from SynergyManager's UpdateFood postfix.
         // ------------------------------------------------------------------
+        // 1.4.1 (the owner's verdict on the review page, 2026-12-13: Approve): a drink filed as Produce (today Barley Wine)
+        // grants the Reveler's Draught, as a sweet drink does, so "every mead grants something" holds. An alias, not a second
+        // entry in _byCategory: one category per draught keeps Evaluate from adding and removing the same effect in one tick.
+        internal static string DraughtCategory(string category) => category == "Produce" ? "Sweet" : category;
+
         public static void Evaluate(Player player, SEMan seman, List<Player.Food> foods)
         {
             if (seman == null) return;
@@ -201,7 +206,7 @@ namespace Fatty.Synergies
 
                     if (prefab == TastyMeadPrefab) tastyMeadStacks++;
 
-                    string cat = CategoryManager.GetCategoryForPrefab(prefab);
+                    string cat = DraughtCategory(CategoryManager.GetCategoryForPrefab(prefab));
                     if (_hashByCategory.ContainsKey(cat)) _activeCategories.Add(cat);
                 }
             }
@@ -217,7 +222,7 @@ namespace Fatty.Synergies
                 // another rather than in parallel.
                 float remaining = active
                     ? SynergyManager.NthLargestRemaining(foods,
-                        prefab => CategoryManager.IsDrinkPrefab(prefab) && CategoryManager.GetCategoryForPrefab(prefab) == cat, 1)
+                        prefab => CategoryManager.IsDrinkPrefab(prefab) && DraughtCategory(CategoryManager.GetCategoryForPrefab(prefab)) == cat, 1)
                     : 0f;
 
                 SynergyManager.ApplyTimedEffect(seman, kvp.Value, active, remaining);
@@ -257,7 +262,7 @@ namespace Fatty.Synergies
             if (!ConfigManager.enableDrinkBuffs.Value) return 0f;
             if (!CategoryManager.IsDrinkPrefab(prefabName)) return 0f;
 
-            string cat = CategoryManager.GetCategoryForPrefab(prefabName);
+            string cat = DraughtCategory(CategoryManager.GetCategoryForPrefab(prefabName));
             if (!_hashByCategory.ContainsKey(cat)) return 0f;
 
             return ConfigManager.drinkBuffMaxHealth.Value * stackMultiplier;

@@ -1,0 +1,8 @@
+{"take": "01-the-bigger-stomach", "verdict": "approve"}
+{"take": "02-tab-click-opens-the-ledger", "verdict": "approve"}
+{"take": "03-the-feast-ledger", "verdict": "approve"}
+{"take": "04-the-ledger-in-german", "verdict": "approve"}
+{"take": "05-drunk", "verdict": "change", "note": "drop"}
+{"take": "look-gold-trim", "verdict": "approve"}
+{"take": "look-gilt-frame", "verdict": "approve"}
+{"take": "look-drunk-blur", "verdict": "change", "note": "drop"}
