@@ -204,6 +204,11 @@ namespace Fatty.Configuration
         // must survive a data migration's full reclassification pass.
         private static readonly HashSet<string> _hardcoded = new HashSet<string>();
 
+        // Prefabs the player's own file already gives a real category. The built-in lists leave those alone (1.4.2): until 1.4.1 they
+        // were put back at every start, so "fix one food by hand" did not work for any dish on the lists. A migration or a rebuild
+        // empties this, because then the old assignments are thrown away on purpose.
+        private static readonly HashSet<string> _filedByData = new HashSet<string>();
+
         public static bool IsHardcoded(string prefabName)
         {
             return !string.IsNullOrEmpty(prefabName) && _hardcoded.Contains(prefabName);
@@ -214,7 +219,7 @@ namespace Fatty.Configuration
         public static void AddHardcodedCategory(string category, string prefabName)
         {
             if (string.IsNullOrEmpty(prefabName)) return;
-            AddToCategory(category, prefabName);
+            if (!_filedByData.Contains(prefabName)) AddToCategory(category, prefabName);
             _hardcoded.Add(prefabName);
         }
 
@@ -223,7 +228,7 @@ namespace Fatty.Configuration
         // being spelled out by hand.
         public static void MarkHardcodedDrink(string prefabName)
         {
-            if (string.IsNullOrEmpty(prefabName)) return;
+            if (string.IsNullOrEmpty(prefabName) || _filedByData.Contains(prefabName)) return;
             SetDrink(prefabName, true);
         }
 
@@ -235,6 +240,7 @@ namespace Fatty.Configuration
             Drinks.Clear();
             _categoryByPrefab.Clear();
             _prefabByInGameName.Clear();
+            _filedByData.Clear();
         }
 
         private static void GenerateDefaultCategories()
@@ -297,6 +303,7 @@ namespace Fatty.Configuration
                     string category = string.IsNullOrWhiteSpace(data.Category) ? UnknownCategory : data.Category;
                     AddToCategory(category, data.PrefabName);
                     SetDrink(data.PrefabName, data.IsDrink);
+                    if (category != UnknownCategory) _filedByData.Add(data.PrefabName);
                 }
 
                 FattyPlugin.Instance.Log.LogInfo($"Successfully loaded Fatty_FoodData.json with {AllFoodData.Count} items ({Drinks.Count} drinks).");
@@ -350,6 +357,7 @@ namespace Fatty.Configuration
             Categories.Clear();
             Drinks.Clear();
             _categoryByPrefab.Clear();
+            _filedByData.Clear();
             EnsureBaseCategories();
             NeedsReclassify = true;
         }
@@ -376,6 +384,7 @@ namespace Fatty.Configuration
             Categories.Clear();
             Drinks.Clear();
             _categoryByPrefab.Clear();
+            _filedByData.Clear();
             EnsureBaseCategories();
             NeedsReclassify = true;
         }

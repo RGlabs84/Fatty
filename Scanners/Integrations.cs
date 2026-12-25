@@ -15,6 +15,13 @@ namespace Fatty.Scanners
         // change to them - which is exactly how this block would go quietly dead a second time.
         public static bool IsValheimCuisineInstalled => PluginLookup.IsLoaded("XutzBR.ValheimCuisine");
 
+        // A hand-authored drink with a hand-authored diet.
+        private static void AddDrink(string category, string prefabName)
+        {
+            CategoryManager.AddHardcodedCategory(category, prefabName);
+            CategoryManager.MarkHardcodedDrink(prefabName);
+        }
+
         public static void MapHardcodedIntegrations(Dictionary<string, List<string>> categories)
         {
             if (IsValheimCuisineInstalled)
@@ -100,6 +107,57 @@ namespace Fatty.Scanners
                 CategoryManager.AddHardcodedCategory("Sweet","VC_FruitBowl");
                 CategoryManager.AddHardcodedCategory("Sweet","VC_HerbalRemedy");
 
+                // 1.4.2: the dishes that were still Unknown on a full mod pack (a scan of Valheim Cuisine 2.3.7: 91 of 368), sorted by the
+                // ingredients in its own recipes and approved by the owner on a review page, 2026-12-25. Left without a diet on purpose:
+                // the philters, decoctions, cordials, extracts, drops, warding potions and ointments. They are medicine, not food.
+                CategoryManager.AddHardcodedCategory("Meat","VC_MyrkvidrSkause");
+                CategoryManager.AddHardcodedCategory("Meat","VC_Blodpolse");
+                CategoryManager.AddHardcodedCategory("Meat","VC_MountainHotpot");
+                CategoryManager.AddHardcodedCategory("Meat","VC_Aebleflaesk");
+                CategoryManager.AddHardcodedCategory("Meat","VC_WarriorPottage");
+                CategoryManager.AddHardcodedCategory("Meat","VC_JarnvidrSkause");
+                CategoryManager.AddHardcodedCategory("Meat","VC_MimameidrSkause");
+                CategoryManager.AddHardcodedCategory("Meat","VC_KettleWorms");
+                CategoryManager.AddHardcodedCategory("Meat","VC_VigridrSkause");
+                CategoryManager.AddHardcodedCategory("Meat","VC_Hvidpolse");
+                CategoryManager.AddHardcodedCategory("Meat","VC_GalgvidrSkause");
+                CategoryManager.AddHardcodedCategory("Meat","VC_SmokedGoods");
+                CategoryManager.AddHardcodedCategory("Meat","VC_ManagarmrChop");
+                CategoryManager.AddHardcodedCategory("Meat","VC_Saehrimnir");
+                CategoryManager.AddHardcodedCategory("Meat","VC_SveigdirMeal");
+                CategoryManager.AddHardcodedCategory("Meat","VC_HrodvitnirStewpot");
+                CategoryManager.AddHardcodedCategory("Meat","VC_EljudnirBanquet");
+                CategoryManager.AddHardcodedCategory("Meat","VC_DragonslayerDagmal");
+                CategoryManager.AddHardcodedCategory("Meat","VC_ValhallaFeast");
+                CategoryManager.AddHardcodedCategory("Meat","VC_SkilfingarMeal");
+                CategoryManager.AddHardcodedCategory("Meat","VC_ColdCuts");
+                CategoryManager.AddHardcodedCategory("Meat","VC_Morrpolse");
+                CategoryManager.AddHardcodedCategory("Meat","VC_Butter"); // milk foods sit with eggs and lox cheese, which are Meat
+                CategoryManager.AddHardcodedCategory("Meat","VC_UnfermentedBogButter");
+                CategoryManager.AddHardcodedCategory("Meat","VC_UnfermentedSkyr");
+                CategoryManager.AddHardcodedCategory("Meat","VC_Skyr");
+                CategoryManager.AddHardcodedCategory("Fish","VC_IcelandicFritters");
+                CategoryManager.AddHardcodedCategory("Fish","VC_CookedBarnacles"); // barnacles count as seafood
+                CategoryManager.AddHardcodedCategory("Fish","VC_BraisedBarnacles");
+                CategoryManager.AddHardcodedCategory("Fish","VC_NjordFavorite");
+                CategoryManager.AddHardcodedCategory("Fish","VC_NoatunFeast");
+                CategoryManager.AddHardcodedCategory("Fish","VC_Smorrebrod"); // the fermented trout on it
+                CategoryManager.AddHardcodedCategory("Sweet","VC_IdunnConfiture");
+                CategoryManager.AddHardcodedCategory("Sweet","VC_Aebleskiver");
+                CategoryManager.AddHardcodedCategory("Sweet","VC_Krumkakes");
+                CategoryManager.AddHardcodedCategory("Sweet","VC_Rommegrot");
+                CategoryManager.AddHardcodedCategory("Sweet","VC_Snowballls");
+                CategoryManager.AddHardcodedCategory("Sweet","VC_HindarfjallPlatter"); // lefse and eyescream
+                CategoryManager.AddHardcodedCategory("Sweet","VC_Ollebrod"); // a beer porridge, but it is eaten
+                CategoryManager.AddHardcodedCategory("Produce","VC_Pottage");
+                CategoryManager.AddHardcodedCategory("Produce","VC_Gruel");
+                CategoryManager.AddHardcodedCategory("Produce","VC_Surkal");
+                CategoryManager.AddHardcodedCategory("Produce","VC_PickleSoup");
+                CategoryManager.AddHardcodedCategory("Produce","VC_RugbraudDough");
+                CategoryManager.AddHardcodedCategory("Produce","VC_PaltbrodDough");
+                CategoryManager.AddHardcodedCategory("Produce","VC_Rugbraud");
+                CategoryManager.AddHardcodedCategory("Produce","VC_UnfermentedSappedEyes");
+
                 // Drinks: these take the dedicated drink slot (dishes whose standout ingredient is a
                 // mead/ale/perry, e.g. stews and "Dagmál" platters flavored with one). This only sets
                 // the SLOT - the diet category is still derived from the item's own stats and name, so
@@ -121,6 +179,19 @@ namespace Fatty.Scanners
                 CategoryManager.MarkHardcodedDrink("VC_Booze");
                 CategoryManager.MarkHardcodedDrink("VC_Tunnelrumbler");
                 CategoryManager.MarkHardcodedDrink("VC_Nogginfog");
+
+                // 1.4.2: horns, eggnog and the like. The diet is spelled out by what each one says it does, instead of leaving it to
+                // ClassifyDrinkByEffect: moving and stamina is Sweet (Reveler's), the sea is Fish (Seafarer's), carrying and immunities are Meat (Warrior's).
+                AddDrink("Sweet","VC_BloodmoonHorn");
+                AddDrink("Sweet","VC_HermodrWaterskin");
+                AddDrink("Sweet","VC_VorEggnog");
+                AddDrink("Fish","VC_RanEmbrace");
+                AddDrink("Fish","VC_AegirBlessing");
+                AddDrink("Meat","VC_SvadilfariWater");
+                AddDrink("Meat","VC_VaettirTears");
+                AddDrink("Meat","VC_EirGlogg");
+                AddDrink("Meat","VC_TorrablotHorn");
+                AddDrink("Sweet","VC_EinherjarKeg");
             }
         }
     }

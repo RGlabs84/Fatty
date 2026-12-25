@@ -4,21 +4,16 @@
   "plan": {
     "new_in": [
       {
-        "id": "tab-click",
-        "claim": "Clicking the ▲ FEAST tab opens The Feast Ledger again",
-        "visible": true
+        "id": "cuisine-groups",
+        "claim": "57 more Valheim Cuisine dishes and drinks have a food group",
+        "visible": false,
+        "why": "the foods get the same groups, icons and draughts the page already shows for other foods; a picture would show nothing new"
       },
       {
-        "id": "tab-drag",
-        "claim": "Dragging the tab still moves it",
+        "id": "hand-edits-stay",
+        "claim": "A food you sort by hand stays where you put it",
         "visible": false,
-        "why": "a drag is motion; a still picture would only show the tab sitting somewhere else"
-      },
-      {
-        "id": "produce-draught",
-        "claim": "Barley Wine gives a draught",
-        "visible": false,
-        "why": "the draught's icon is the Reveler's one already shown for sweet meads; a picture would show nothing new"
+        "why": "it is a line in a text file that is no longer undone; nothing on the screen changes"
       }
     ],
     "windows": [
@@ -53,32 +48,11 @@
         "verdict": "approve",
         "date": "2026-12-13T15:56:22Z"
       },
-      "rebuilt_ok": "Rebuilt 2026-12-13 for one change only: the Feast Ledger clears GUI.tooltip at the start of its draw (commit 5b53fb8), so a stale tip is no longer drawn. No tooltip is in this picture, so it shows the same on the rebuilt DLL."
-    },
-    {
-      "file": "screenshots/02-tab-click-opens-the-ledger.jpg",
-      "sha256": "0fc027ba026e9af118458bf024be835bb09054dce3d12d3e84ad61d28b18d903",
-      "kind": "new-in",
-      "covers": "tab-click",
-      "shows": "The Feast Ledger open after one real mouse click on the FEAST tab, the inventory closed",
-      "mod_version": "1.4.1",
-      "game_version": "1.0.32",
-      "date": "2026-12-13",
-      "resolution": "1920x1080",
-      "method": "autotest",
-      "rig": "tools/fatty-autotest/run-autotest.ps1",
-      "dll_sha256": "37c44be8235420a2f4c53a897c3e7d1b2833c73af8ddf78b7379e8c7652c212e",
-      "frame": {
-        "overlay": "none",
-        "names": "none",
-        "paths": "none"
-      },
-      "review": {
-        "page": "https://claude.ai/artifact/7LqFPqL3eGNG856h94gt9p",
-        "verdict": "approve",
-        "date": "2026-12-13T15:56:27Z"
-      },
-      "rebuilt_ok": "Rebuilt 2026-12-13 for one change only: the Feast Ledger clears GUI.tooltip at the start of its draw (commit 5b53fb8), so a stale tip is no longer drawn. No tooltip is in this picture, so it shows the same on the rebuilt DLL."
+      "rebuilt_ok": "1.4.2 changes only CategoryManager.cs and Integrations.cs (food groups); nothing that draws was touched. Rebuilt 2026-12-13 for one change only: the Feast Ledger clears GUI.tooltip at the start of its draw (commit 5b53fb8), so a stale tip is no longer drawn. No tooltip is in this picture, so it shows the same on the rebuilt DLL.",
+      "still_true_in": [
+        "1.4.2"
+      ],
+      "still_true_note": "1.4.2 changes only which group a food is filed under (CategoryManager.cs, Integrations.cs); no window, icon, buff or slot was touched, and the foods in this picture keep their groups."
     },
     {
       "file": "screenshots/03-the-feast-ledger.jpg",
@@ -103,7 +77,11 @@
         "verdict": "approve",
         "date": "2026-12-13T15:56:31Z"
       },
-      "rebuilt_ok": "Rebuilt 2026-12-13 for one change only: the Feast Ledger clears GUI.tooltip at the start of its draw (commit 5b53fb8), so a stale tip is no longer drawn. No tooltip is in this picture, so it shows the same on the rebuilt DLL."
+      "rebuilt_ok": "1.4.2 changes only CategoryManager.cs and Integrations.cs (food groups); nothing that draws was touched. Rebuilt 2026-12-13 for one change only: the Feast Ledger clears GUI.tooltip at the start of its draw (commit 5b53fb8), so a stale tip is no longer drawn. No tooltip is in this picture, so it shows the same on the rebuilt DLL.",
+      "still_true_in": [
+        "1.4.2"
+      ],
+      "still_true_note": "1.4.2 changes only which group a food is filed under (CategoryManager.cs, Integrations.cs); no window, icon, buff or slot was touched, and the foods in this picture keep their groups."
     },
     {
       "file": "screenshots/04-the-ledger-in-german.jpg",
@@ -129,7 +107,11 @@
         "verdict": "approve",
         "date": "2026-12-13T15:56:34Z"
       },
-      "rebuilt_ok": "Rebuilt 2026-12-13 for one change only: the Feast Ledger clears GUI.tooltip at the start of its draw (commit 5b53fb8), so a stale tip is no longer drawn. No tooltip is in this picture, so it shows the same on the rebuilt DLL."
+      "rebuilt_ok": "1.4.2 changes only CategoryManager.cs and Integrations.cs (food groups); nothing that draws was touched. Rebuilt 2026-12-13 for one change only: the Feast Ledger clears GUI.tooltip at the start of its draw (commit 5b53fb8), so a stale tip is no longer drawn. No tooltip is in this picture, so it shows the same on the rebuilt DLL.",
+      "still_true_in": [
+        "1.4.2"
+      ],
+      "still_true_note": "1.4.2 changes only which group a food is filed under (CategoryManager.cs, Integrations.cs); no window, icon, buff or slot was touched, and the foods in this picture keep their groups."
     }
   ]
 }

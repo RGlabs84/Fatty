@@ -17,3 +17,7 @@ HexiumDist/plugins/*.dll
 
 # Claude Code local settings: personal, never tracked (owner, 2026-12-13: "Clean from now on")
 .claude/settings.local.json
+
+# The test's launcher holds paths of one machine: local only. The test itself (FoodTest.cs, compare.py, approved.json) is tracked.
+tools/food-test/food-test.sh
+__pycache__/

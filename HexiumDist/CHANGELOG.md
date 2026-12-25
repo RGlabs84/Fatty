@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.4.2] - Room for the Whole Cuisine
+
+### Added
+
+- **57 more Valheim Cuisine dishes and drinks have a food group.** Skause, sausages, porridges, skyr, barnacles and the
+  great feasts used to make you fat without counting toward any group. They now count as Meat, Fish, Sweet or Produce, sorted by
+  the ingredients in Cuisine's own recipes, so they work toward your milestones and food buffs.
+- **Ten of them are drinks:** the ceremonial horns, Vör's Frothy Eggnog, Eir's Gløgg, Hermóðr's Waterskin and the like take
+  the drink slot and give a draught, as a mead does.
+- Cuisine's philters, cordials, decoctions, drops, warding potions and ointments stay without a group. They are medicine, not
+  food, and work as before.
+
+### Fixed
+
+- **A food you sort by hand stays where you put it.** An edit in `Fatty_FoodData.json` was undone at the next start for every
+  Valheim Cuisine dish on Fatty's own list. Your file wins now.
+
+### Changed
+
+- Nothing to set up. Your food file is brought up to date at the next start, and your own edits are kept. Update the server and
+  all players together, as with every Fatty version.
+
 ## [1.4.1] - The FEAST Tab Clicks Again
 
 ### Fixed

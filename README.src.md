@@ -30,15 +30,21 @@ Then it rewards *how* you eat. The right mix of foods switches on a buff, whatev
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | THE FEAST TAB CLICKS AGAIN | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | ROOM FOR THE WHOLE CUISINE | 8b1e1e}}
 
-**Clicking the ▲ FEAST tab opens The Feast Ledger again.** In 1.4.0 the tab only dragged, and only **{{gen set_Breakdown_Panel_Hotkey}}** opened the Ledger. Now a click opens it, inventory open or not, and the inventory closes.
+**57 more Valheim Cuisine dishes and drinks have a food group.** Skause, sausages, porridges, skyr, barnacles and the great feasts used to make you fat and count for nothing else. They are sorted by the ingredients in Cuisine's own recipes now, so they work toward your milestones and your food buffs.
 
-{{shot screenshots/02-tab-click-opens-the-ledger.jpg | The Feast Ledger open in the middle of the screen after a click on the FEAST tab | One click on the ▲ FEAST tab, and the Ledger is open.}}
+| You eat or drink | It counts as |
+|---|---|
+| skause, sausages, stews, skyr, the banquets | **Meat** |
+| barnacles, fish fritters, Njörðr's Favorite, Smørrebrød | **Fish** |
+| confiture, æbleskiver, krumkakes, honey porridge | **Sweet** |
+| pottage, gruel, pickle soup, rye bread | **Produce** |
+| the ceremonial horns, eggnog, gløgg, the mead keg | **a drink**, with a draught of its own |
 
-**Dragging the tab still moves it**, exactly with the mouse and without opening anything, and it remembers where you put it. Fatty's own in-game test now clicks and drags the tab with the real mouse, so this cannot slip through again.
+Potions, cordials and ointments stay medicine: no group, and they work as before.
 
-**Barley Wine gives a draught.** A drink Fatty files as Produce now grants the 🟠 **Reveler's Draught**, as a sweet drink does, so every mead in your drink slot grants something.
+**A food you sort by hand stays where you put it.** An edit in `Fatty_FoodData.json` used to be undone at the next start for the Cuisine dishes on Fatty's own list. Your file wins now.
 
 ---
 

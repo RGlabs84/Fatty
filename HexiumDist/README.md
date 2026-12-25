@@ -5,7 +5,7 @@
 # 🍖 Fatty
 
 ![ᛟ FATTY · STOP SURVIVING, START FEASTING](https://img.shields.io/badge/FATTY-STOP_SURVIVING%2C_START_FEASTING-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
-![VERSION · 1.4.1](https://img.shields.io/badge/VERSION-1.4.1-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.4.2](https://img.shields.io/badge/VERSION-1.4.2-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![CLIENT-SIDE · SERVER OPTIONAL](https://img.shields.io/badge/CLIENT--SIDE-SERVER_OPTIONAL-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🍽️ **4 + 1** | 🥞 **×4** | ⏳ **×2** | 🔒 **Synced** |
@@ -20,23 +20,27 @@ Fatty rebuilds Valheim's food. Stats stop fading, the food bar grows to **4 food
 
 Then it rewards *how* you eat. The right mix of foods switches on a buff, whatever is in your drink slot picks a draught, a slot full of Tasty Mead gets you **Drunk**, and every meal counts toward permanent stats for the life of your character. Every buff has its own icon, every food mod's food is sorted for you, and **The Feast Ledger** shows exactly what is in your stomach, in your game's language.
 
-![A Viking at night among standing stones, a food bar of stacked meals and the Balanced Diet icon](https://raw.githubusercontent.com/RGlabs84/Fatty/v1.4.1/screenshots/01-the-bigger-stomach.jpg)
+![A Viking at night among standing stones, a food bar of stacked meals and the Balanced Diet icon](https://raw.githubusercontent.com/RGlabs84/Fatty/v1.4.2/screenshots/01-the-bigger-stomach.jpg)
 
 *Two Cooked Meat stacked in one slot, a Raspberry in the next, and Balanced Diet switched on.*
 
 ---
 
-![ᛞ NEW IN 1.4.1 · THE FEAST TAB CLICKS AGAIN](https://img.shields.io/badge/NEW_IN_1.4.1-THE_FEAST_TAB_CLICKS_AGAIN-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.4.2 · ROOM FOR THE WHOLE CUISINE](https://img.shields.io/badge/NEW_IN_1.4.2-ROOM_FOR_THE_WHOLE_CUISINE-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**Clicking the ▲ FEAST tab opens The Feast Ledger again.** In 1.4.0 the tab only dragged, and only **F8** opened the Ledger. Now a click opens it, inventory open or not, and the inventory closes.
+**57 more Valheim Cuisine dishes and drinks have a food group.** Skause, sausages, porridges, skyr, barnacles and the great feasts used to make you fat and count for nothing else. They are sorted by the ingredients in Cuisine's own recipes now, so they work toward your milestones and your food buffs.
 
-![The Feast Ledger open in the middle of the screen after a click on the FEAST tab](https://raw.githubusercontent.com/RGlabs84/Fatty/v1.4.1/screenshots/02-tab-click-opens-the-ledger.jpg)
+| You eat or drink | It counts as |
+|---|---|
+| skause, sausages, stews, skyr, the banquets | **Meat** |
+| barnacles, fish fritters, Njörðr's Favorite, Smørrebrød | **Fish** |
+| confiture, æbleskiver, krumkakes, honey porridge | **Sweet** |
+| pottage, gruel, pickle soup, rye bread | **Produce** |
+| the ceremonial horns, eggnog, gløgg, the mead keg | **a drink**, with a draught of its own |
 
-*One click on the ▲ FEAST tab, and the Ledger is open.*
+Potions, cordials and ointments stay medicine: no group, and they work as before.
 
-**Dragging the tab still moves it**, exactly with the mouse and without opening anything, and it remembers where you put it. Fatty's own in-game test now clicks and drags the tab with the real mouse, so this cannot slip through again.
-
-**Barley Wine gives a draught.** A drink Fatty files as Produce now grants the 🟠 **Reveler's Draught**, as a sweet drink does, so every mead in your drink slot grants something.
+**A food you sort by hand stays where you put it.** An edit in `Fatty_FoodData.json` used to be undone at the next start for the Cuisine dishes on Fatty's own list. Your file wins now.
 
 ---
 
@@ -94,7 +98,7 @@ Then it rewards *how* you eat. The right mix of foods switches on a buff, whatev
 | **Drag any empty part** · **the corner grip** | moves it · resizes it; it remembers both, and is never taller or wider than your screen |
 | **Esc**, **Close**, or the inventory or map opening | closes it; Esc no longer pops the pause menu up as well |
 
-![The Feast Ledger window with the stomach, Getting Fat and the Lifetime Feast Log open](https://raw.githubusercontent.com/RGlabs84/Fatty/v1.4.1/screenshots/03-the-feast-ledger.jpg)
+![The Feast Ledger window with the stomach, Getting Fat and the Lifetime Feast Log open](https://raw.githubusercontent.com/RGlabs84/Fatty/v1.4.2/screenshots/03-the-feast-ledger.jpg)
 
 *The Feast Ledger: your stomach, Getting Fat and the Lifetime Feast Log on one gilt page.*
 
@@ -105,7 +109,7 @@ The Ledger sits in the same gilt frame as VikingOS's windows. Its text runs a co
 
 **It speaks your game's language**: buff names and tooltips, messages and the whole Ledger follow it — English, German, French, Spanish, Brazilian Portuguese, Russian, Polish, Chinese (Simplified), Korean and Japanese. The nine besides English are machine translations no native speaker has checked yet. Fix a word yourself, no rebuild: copy `BepInEx/config/Fatty/Translations/TEMPLATE-English.json` into a folder named after the language (`.../Translations/German/`), keep the keys, change the words. Setting names stay English.
 
-![The Feast Ledger drawn in German with the same stomach and sections](https://raw.githubusercontent.com/RGlabs84/Fatty/v1.4.1/screenshots/04-the-ledger-in-german.jpg)
+![The Feast Ledger drawn in German with the same stomach and sections](https://raw.githubusercontent.com/RGlabs84/Fatty/v1.4.2/screenshots/04-the-ledger-in-german.jpg)
 
 *The same Ledger, with the game set to German.*
 

@@ -1,0 +1,30 @@
+old: [Message:  FoodTest] FOODTEST Fatty 1.4.1.0, 2011 items, scanned by itself: False
+old: [Info   :     Fatty] Fatty food scan complete: 525 food item(s) catalogued (data saved).
+old: [Message:  FoodTest] FOODTEST done, complete: True
+old: error lines 0
+new: [Message:  FoodTest] FOODTEST Fatty 1.4.2.0, 2011 items, scanned by itself: False
+new: [Info   :     Fatty] Fatty food scan complete: 525 food item(s) catalogued (data saved).
+new: [Message:  FoodTest] FOODTEST done, complete: True
+new: error lines 0
+upgrade: [Message:  FoodTest] FOODTEST Fatty 1.4.2.0, 2011 items, scanned by itself: False
+upgrade: [Info   :     Fatty] Fatty food scan complete: 525 food item(s) catalogued (data saved).
+upgrade: [Message:  FoodTest] FOODTEST done, complete: True
+upgrade: error lines 0
+oldedit: [Message:  FoodTest] FOODTEST Fatty 1.4.1.0, 2011 items, scanned by itself: False
+oldedit: [Info   :     Fatty] Fatty food scan complete: 525 food item(s) catalogued (data saved).
+oldedit: [Message:  FoodTest] FOODTEST done, complete: True
+oldedit: error lines 0
+f9289be3cae21a98f0429b01c0ac632233e585ee73c9ebfa69133963f3b76542  <1.4.1 as published>/Wubarrk-Fatty/Fatty.dll
+568c212543bcd5bd5ecee2fa2514cda39b53d6e296ac5daee1cba8f6137e8e81  <mods>/Fatty/bin/Release/net48/Fatty.dll
+PASS both versions see the same foods, 525, 368 of them Cuisine's
+PASS 1.4.1 had all 57 without a group
+PASS every approved food is where the owner put it, 57
+PASS potions and ointments left alone, 33
+PASS nothing else moved, 468 foods
+PASS an update keeps the four foods edited by hand
+PASS an update files the rest as a fresh start does, 521
+PASS 1.4.1 put the edited list dish back (the fault this fixes)
+PASS the file's version is still 7: nobody's file is thrown away
+Cuisine foods still without a group, beside the potions: ['VC_CrunchySkewer']
+--- PASS: 9 of 9
+exit 0
